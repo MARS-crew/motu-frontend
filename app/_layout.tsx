@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { PushNotificationObserver } from '@/components/PushNotificationObserver';
 import { queryClient } from '@/queries/queryClient';
 import { useAppFonts } from '@/hooks/useAppFonts';
 import { useRestoreSession } from '@/hooks/useRestoreSession';
@@ -28,6 +29,7 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <SafeAreaProvider>
         <Stack screenOptions={{ headerShown: false }} />
+        <PushNotificationObserver />
         <StatusBar style="dark" />
       </SafeAreaProvider>
     </QueryClientProvider>
