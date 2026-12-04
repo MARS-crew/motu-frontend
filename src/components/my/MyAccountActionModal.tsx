@@ -18,6 +18,7 @@ import {
   type WithdrawalForm,
 } from '@/schemas/withdrawalSchema';
 
+import { useLogoutMutation } from '@/queries/useLogoutMutation';
 import { useWithdrawalMutation } from '@/queries/useWithdrawalMutation';
 import { getAuthError } from '@/utils/authError';
 
@@ -34,6 +35,8 @@ export function MyAccountActionModal({ action, onClose }: MyAccountActionModalPr
     defaultValues: { reason: '' },
   });
   const withdrawal = useWithdrawalMutation();
+  const logout = useLogoutMutation();
+  const isPending = withdrawal.isPending || logout.isPending;
   const submitLock = useRef(false);
   const serverMessage = getAuthError(withdrawal.error)?.message;
   const handleClose = () => {
@@ -51,11 +54,23 @@ export function MyAccountActionModal({ action, onClose }: MyAccountActionModalPr
       submitLock.current = false;
     }
   };
+  const handleLogout = async () => {
+    if (submitLock.current) return;
+    submitLock.current = true;
+    try {
+      await logout.mutateAsync();
+      onClose();
+    } catch {
+      // 다른 세션으로 바뀐 경우에는 모달만 유지합니다.
+    } finally {
+      submitLock.current = false;
+    }
+  };
   const isWithdrawal = action === 'withdraw';
   const actionLabel = isWithdrawal ? '회원탈퇴' : '로그아웃';
   const handleConfirm = () => {
     if (isWithdrawal) void handleSubmit(handleWithdraw)();
-    else onClose();
+    else void handleLogout();
   };
 
   return (
@@ -163,8 +178,8 @@ export function MyAccountActionModal({ action, onClose }: MyAccountActionModalPr
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                disabled={withdrawal.isPending}
-                accessibilityState={{ disabled: withdrawal.isPending, busy: withdrawal.isPending }}
+                disabled={isPending}
+                accessibilityState={{ disabled: isPending, busy: isPending }}
                 onPress={handleConfirm}
                 className={`h-[45.5px] flex-1 items-center justify-center rounded-[8px] active:opacity-80 ${isWithdrawal ? 'bg-motu-btn-red' : 'bg-motu-black'}`}
               >
