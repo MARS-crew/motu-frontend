@@ -42,3 +42,6 @@ yarn-error.*
 
 # env
 .env
+
+# Firebase (공개 레포라 커밋하지 않음, EAS 환경변수 GOOGLE_SERVICES_JSON으로 전달)
+google-services.json
