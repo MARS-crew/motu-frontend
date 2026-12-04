@@ -55,3 +55,8 @@ export async function postConfirmLoginVerification(code: string) {
   if (current?.loginToken !== loginToken) throw new LoginVerificationRequiredError();
   return loginResponseSchema.parse(data.data);
 }
+
+// 이미 로그아웃된 토큰이어도 성공합니다. 응답과 관계없이 저장한 토큰은 지웁니다.
+export async function postLogout(refreshToken: string) {
+  await api.post('/auth/logout', { refreshToken });
+}
