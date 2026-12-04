@@ -52,6 +52,23 @@ npx expo start
 
 <br>
 
+## 빌드 · 업데이트 배포 (EAS)
+
+```bash
+# 앱 빌드 (development: 개발 빌드, preview: 테스트용 APK, production: 스토어 배포)
+npx eas-cli@latest build --platform android --profile preview
+
+# JS·화면 수정만 있을 때 앱 재설치 없이 업데이트 배포 (채널과 환경 이름을 같게 맞춥니다)
+npx eas-cli@latest update --channel preview --environment preview --message "변경 내용"
+```
+
+- 빌드와 업데이트의 환경 변수는 `.env`가 아니라 EAS 프로젝트에 등록된 값(`EXPO_PUBLIC_API_URL`, `GOOGLE_SERVICES_JSON`)을 씁니다. 바꿀 때는 `npx eas-cli@latest env:list <환경>`으로 확인합니다.
+- 업데이트는 `runtimeVersion`(`appVersion` 정책, 지금은 `app.json`의 `version` 1.0.0)이 같은 빌드에만 내려갑니다. 네이티브 패키지 추가·`app.json` 네이티브 설정 변경처럼 업데이트로 보낼 수 없는 변경을 하면 `version`을 올리고 새로 빌드합니다.
+- 앱은 실행할 때 새 업데이트를 받아 두고 **다음 실행부터** 적용합니다.
+- 개발 빌드는 채널과 상관없이 앱의 Extensions 탭에서 업데이트를 골라 열 수 있습니다.
+
+<br>
+
 ## 폴더 구조
 
 ```
