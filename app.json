@@ -5,6 +5,9 @@
     "owner": "on_do",
     "scheme": "motu",
     "version": "1.0.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -55,6 +58,9 @@
       "eas": {
         "projectId": "7d1eebd7-a892-4c60-8ebb-d2a619c58e93"
       }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/7d1eebd7-a892-4c60-8ebb-d2a619c58e93"
     }
   }
 }

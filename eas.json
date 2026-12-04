@@ -11,9 +11,7 @@
       "android": {
         "buildType": "apk"
       },
-      "env": {
-        "EXPO_PUBLIC_API_URL": "https://nginx-production-3e28.up.railway.app/api"
-      }
+      "channel": "development"
     },
     "preview": {
       "environment": "preview",
@@ -21,16 +19,12 @@
       "android": {
         "buildType": "apk"
       },
-      "env": {
-        "EXPO_PUBLIC_API_URL": "https://nginx-production-3e28.up.railway.app/api"
-      }
+      "channel": "preview"
     },
     "production": {
       "environment": "production",
       "autoIncrement": true,
-      "env": {
-        "EXPO_PUBLIC_API_URL": "https://nginx-production-3e28.up.railway.app/api"
-      }
+      "channel": "production"
     }
   },
   "submit": {
