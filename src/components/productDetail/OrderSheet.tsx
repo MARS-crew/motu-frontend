@@ -98,10 +98,10 @@ export function OrderSheet({
     }, handleInvalid)();
 
   // 주문 오류는 화면설계서 문구로 Toast에 보여줍니다. (USR-MARKET-02-M04, M07)
+  // 2차 보안 설정 계정의 첫 주문이면 서버가 TWO_FACTOR_REQUIRED를 주므로, 그때만 재인증 화면으로 보냅니다.
   const handleSubmitPress = async () => {
     if (isSubmitting || security.isChecking || !clientOrderIdRef.current) return;
     try {
-      if (!(await security.requireVerification({ kind: 'order', stockId, side }, onClose))) return;
       const order = await createOrder({
         clientOrderId: clientOrderIdRef.current,
         stockId,
