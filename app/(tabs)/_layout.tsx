@@ -1,13 +1,9 @@
-import { Redirect, Tabs } from 'expo-router';
+import { Tabs } from 'expo-router';
 
 import { BottomTabBar } from '@/components/BottomTabBar';
-import { useAuthStore } from '@/stores/useAuthStore';
 
+// 비회원도 홈·마켓을 볼 수 있습니다. 회원 전용 탭(포트폴리오·거래내역·마이)은 각 화면에서 로그인 안내를 보여 줍니다. (USR-AUTH-00)
 export default function TabsLayout() {
-  const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
-
-  if (!__DEV__ && !isLoggedIn) return <Redirect href="/(auth)/login" />;
-
   return (
     <Tabs
       tabBar={(props) =>
