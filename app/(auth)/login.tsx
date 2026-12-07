@@ -23,6 +23,8 @@ import { loginSchema, type LoginForm } from '@/schemas/authSchema';
 import { getLoginFailure } from '@/utils/loginError';
 import { getLoginRestriction } from '@/utils/authError';
 
+const LOGIN_UNAVAILABLE_MESSAGE = '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.';
+
 export default function LoginScreen() {
   // 개발 환경에서만 Figma의 실패 화면을 API 요청 없이 확인합니다.
   const { preview, returnStockId, returnTo } = useLocalSearchParams<{
@@ -49,7 +51,11 @@ export default function LoginScreen() {
   const isSubmittingRef = useRef(false);
   const canSubmit = formState.isValid && Boolean(loginId.trim() && password);
   const failure = getLoginFailure(error);
-  const errorMessage = hasPreviewError ? '아이디 또는 비밀번호를 확인해 주세요.' : failure?.message;
+  // 아이디·비밀번호 오류(401)와 잠금·정지(별도 화면) 외의 실패는 네트워크·서버 문제로 보고 다시 시도하도록 안내합니다.
+  const errorMessage = hasPreviewError
+    ? '아이디 또는 비밀번호를 확인해 주세요.'
+    : (failure?.message ??
+      (error && !getLoginRestriction(error) ? LOGIN_UNAVAILABLE_MESSAGE : undefined));
   const failCount = hasPreviewError ? 1 : failure?.failCount;
 
   const handleLogin = async () => {
