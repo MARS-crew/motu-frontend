@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
@@ -10,16 +10,20 @@ import {
   useUpdateNotificationSettingsMutation,
 } from '@/queries/useNotificationSettingsQuery';
 import type { NotificationSettingsUpdate } from '@/schemas/pushSchema';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { getAuthError } from '@/utils/authError';
 
 const NIGHT_REQUIRES_PUSH_MESSAGE = '야간 푸시 알림은 푸시 알림을 켠 뒤에 설정할 수 있어요.';
 const UPDATE_FAILED_MESSAGE = '알림 설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
 
 export default function NotificationSettingsScreen() {
-  const { data: settings, isPending, isError } = useNotificationSettingsQuery();
+  const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
+  const { data: settings, isLoading, isError } = useNotificationSettingsQuery();
   const updateSettings = useUpdateNotificationSettingsMutation();
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const handleToastHide = useCallback(() => setToastMessage(null), []);
+
+  if (!isLoggedIn) return <Redirect href="/login" />;
 
   // 바꿀 항목만 보내고, 요청 중에는 다른 조작을 막습니다.
   const updatePreference = (body: NotificationSettingsUpdate) => {
@@ -47,7 +51,7 @@ export default function NotificationSettingsScreen() {
   };
 
   const renderSettings = () => {
-    if (isPending) return <ActivityIndicator className="py-10" />;
+    if (isLoading) return <ActivityIndicator className="py-10" />;
     if (isError || !settings) {
       return (
         <Text className="py-10 text-center font-pretendard-medium text-xs leading-4 text-motu-grey">
