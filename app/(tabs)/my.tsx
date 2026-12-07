@@ -91,7 +91,7 @@ export default function MyScreen() {
               icon={require('../../assets/icons/my/bell.svg')}
               title="알림 설정"
               hasDivider
-              onPress={() => router.push('/notification-settings')}
+              onPress={() => router.push(isLoggedIn ? '/notification-settings' : '/login')}
             />
             <MyMenuItem
               icon={require('../../assets/icons/my/megaphone.svg')}
@@ -112,22 +112,24 @@ export default function MyScreen() {
             />
           </MyMenuGroup>
 
-          <MyMenuGroup>
-            <MyMenuItem
-              icon={require('../../assets/icons/my/logout.svg')}
-              title="로그아웃"
-              hasChevron={false}
-              onPress={() => setAccountAction('logout')}
-            />
-            <MyMenuItem
-              icon={require('../../assets/icons/my/userMinus.svg')}
-              title="회원탈퇴"
-              tone="danger"
-              hasChevron={false}
-              hasDivider
-              onPress={() => setAccountAction('withdraw')}
-            />
-          </MyMenuGroup>
+          {isLoggedIn && (
+            <MyMenuGroup>
+              <MyMenuItem
+                icon={require('../../assets/icons/my/logout.svg')}
+                title="로그아웃"
+                hasChevron={false}
+                onPress={() => setAccountAction('logout')}
+              />
+              <MyMenuItem
+                icon={require('../../assets/icons/my/userMinus.svg')}
+                title="회원탈퇴"
+                tone="danger"
+                hasChevron={false}
+                hasDivider
+                onPress={() => setAccountAction('withdraw')}
+              />
+            </MyMenuGroup>
+          )}
         </View>
       </ScrollView>
       {accountAction && (
