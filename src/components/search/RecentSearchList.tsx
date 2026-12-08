@@ -66,7 +66,7 @@ export function RecentSearchList({
                 accessibilityRole="button"
                 accessibilityLabel={`${keyword} 삭제`}
                 onPress={() => onRemove(searchHistoryId)}
-                className="h-full w-10 items-center justify-center active:opacity-60"
+                className="w-10 items-center justify-center self-stretch active:opacity-60"
               >
                 <Image
                   source={require('../../../assets/icons/search/close.svg')}
