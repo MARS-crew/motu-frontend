@@ -4,6 +4,9 @@ import type { OrderSide } from '@/types/order';
 export const ORDER_QUANTITY_PRESETS = [10, 50, 100, 1000];
 // 거래 수수료는 실제 체결금액 기준 0.02%입니다.
 export const ORDER_FEE_RATE = 0.0002;
+// 가격·수량 입력은 최대 7자리(9,999,999)까지 받습니다. 주문 금액(가격 × 수량)이 정확히 계산되는 범위입니다.
+export const ORDER_INPUT_MAX_DIGITS = 7;
+export const ORDER_INPUT_MAX_VALUE = 10 ** ORDER_INPUT_MAX_DIGITS - 1;
 
 export const ORDER_SIDE_STYLES: Record<
   OrderSide,

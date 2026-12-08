@@ -1,6 +1,6 @@
 import { isAxiosError } from 'axios';
 
-import { ORDER_ERROR_MESSAGES, ORDER_FEE_RATE } from '@/constants/order';
+import { ORDER_ERROR_MESSAGES, ORDER_FEE_RATE, ORDER_INPUT_MAX_DIGITS } from '@/constants/order';
 import type { ApiErrorResponse } from '@/types/api';
 import type { OrderAmounts, OrderAvailability, OrderAvailableItem, OrderSide } from '@/types/order';
 
@@ -28,8 +28,12 @@ export const parseOrderNumber = (value: string) => {
   return Number.isSafeInteger(number) ? number : 0;
 };
 
+// 최대 자릿수를 넘는 입력은 잘라 냅니다.
 export const formatOrderNumberInput = (value: string) => {
-  const digits = value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  const digits = value
+    .replace(/\D/g, '')
+    .replace(/^0+(?=\d)/, '')
+    .slice(0, ORDER_INPUT_MAX_DIGITS);
   return digits ? Number(digits).toLocaleString('ko-KR') : '';
 };
 

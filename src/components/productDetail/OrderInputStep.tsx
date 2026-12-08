@@ -3,7 +3,11 @@ import { Pressable, Text, View } from 'react-native';
 
 import { OrderInfoRow, OrderTotalRow } from '@/components/productDetail/OrderInfoRow';
 import { OrderStepper } from '@/components/productDetail/OrderStepper';
-import { ORDER_QUANTITY_PRESETS, ORDER_SIDE_STYLES } from '@/constants/order';
+import {
+  ORDER_INPUT_MAX_VALUE,
+  ORDER_QUANTITY_PRESETS,
+  ORDER_SIDE_STYLES,
+} from '@/constants/order';
 import type { OrderForm } from '@/schemas/orderSchema';
 import type { OrderAmounts, OrderSide } from '@/types/order';
 import { getChangeColorClass } from '@/utils/formatNumber';
@@ -35,8 +39,11 @@ export function OrderInputStep({
   const sideStyle = ORDER_SIDE_STYLES[side];
   const changeAmount = Math.round(currentPrice - currentPrice / (1 + changeRate / 100));
   const changeArrow = changeAmount > 0 ? '▲ ' : changeAmount < 0 ? '▼ ' : '';
+  // +/- 버튼과 수량 버튼도 입력 최대값을 넘지 않게 맞춥니다.
   const setNumber = (name: keyof OrderForm, value: number) =>
-    setValue(name, formatNumber(value), { shouldValidate: false });
+    setValue(name, formatNumber(Math.min(value, ORDER_INPUT_MAX_VALUE)), {
+      shouldValidate: false,
+    });
 
   // 호가 단위에 맞지 않는 가격을 입력한 뒤 +/-를 누르면 가까운 호가로 맞춥니다.
   const handlePriceStep = (direction: 1 | -1, price: number) => {
@@ -44,7 +51,8 @@ export function OrderInputStep({
       direction === 1
         ? Math.floor(price / tickSize) * tickSize + tickSize
         : Math.ceil(price / tickSize) * tickSize - tickSize;
-    setNumber('price', Math.max(tickSize, next));
+    const maxPrice = Math.floor(ORDER_INPUT_MAX_VALUE / tickSize) * tickSize;
+    setNumber('price', Math.min(maxPrice, Math.max(tickSize, next)));
   };
 
   return (
