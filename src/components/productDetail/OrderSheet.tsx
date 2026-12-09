@@ -47,6 +47,9 @@ type OrderSheetProps = {
 };
 
 const BOTTOM_PADDING = 24;
+// 토스트는 시트 위쪽 바깥에 띄웁니다. 시트 하단 버튼 위에 띄우면 바로 위의 총 주문 금액을 가립니다.
+const TOAST_GAP = 16;
+const TOAST_HEIGHT = 48;
 
 export function OrderSheet({
   side,
@@ -58,7 +61,9 @@ export function OrderSheet({
   onClose,
   onHistoryPress,
 }: OrderSheetProps) {
-  const { bottom } = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
+  const [containerHeight, setContainerHeight] = useState(0);
+  const [sheetHeight, setSheetHeight] = useState(0);
   const security = useTwoFactorGate();
   const [step, setStep] = useState<OrderStep>('input');
   const [submittedOrder, setSubmittedOrder] = useState<SubmittedOrder | null>(null);
@@ -87,6 +92,11 @@ export function OrderSheet({
   );
 
   const handleToastHide = useCallback(() => setToastMessage(null), []);
+  // 시트가 화면을 거의 채워 위쪽 공간이 부족하면 상태바 아래에 맞춰 시트 머리 위에 겹쳐 띄웁니다.
+  const toastBottom = Math.min(
+    sheetHeight + TOAST_GAP,
+    containerHeight - top - TOAST_GAP - TOAST_HEIGHT,
+  );
 
   const handleInvalid = (errors: FieldErrors<OrderForm>) =>
     setToastMessage(errors.price?.message ?? errors.quantity?.message ?? null);
@@ -129,6 +139,7 @@ export function OrderSheet({
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1 justify-end"
+        onLayout={(event) => setContainerHeight(event.nativeEvent.layout.height)}
       >
         <Pressable
           accessibilityRole="button"
@@ -138,6 +149,7 @@ export function OrderSheet({
         />
         <View
           accessibilityViewIsModal
+          onLayout={(event) => setSheetHeight(event.nativeEvent.layout.height)}
           className="max-h-[92%] overflow-hidden rounded-t-[20px] bg-white"
         >
           <View className="h-14 flex-row items-center justify-between px-6 pb-1 pt-5">
@@ -235,14 +247,11 @@ export function OrderSheet({
               </>
             )}
           </View>
+        </View>
 
-          <View
-            pointerEvents="none"
-            className="absolute inset-x-0"
-            style={{ bottom: BOTTOM_PADDING + bottom + 76 }}
-          >
-            <Toast message={toastMessage} onHide={handleToastHide} />
-          </View>
+        {/* 시트 높이에 따라 위치가 바뀌어 style로 지정합니다. */}
+        <View pointerEvents="none" className="absolute inset-x-0" style={{ bottom: toastBottom }}>
+          <Toast message={toastMessage} onHide={handleToastHide} />
         </View>
       </KeyboardAvoidingView>
     </Modal>
