@@ -10,6 +10,7 @@ import {
 import { priceAlertSchema, type PriceAlertForm } from '@/schemas/priceAlertSchema';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { formatPoint, getChangeColorClass } from '@/utils/formatNumber';
+import { formatOrderNumberInput } from '@/utils/order';
 
 type PriceAlertModalProps = {
   isVisible: boolean;
@@ -21,11 +22,6 @@ type PriceAlertModalProps = {
   // 저장에 실패하면 서버 오류 문구를 입력창 아래에 보여줍니다.
   onSubmit: (price: number) => Promise<void>;
   onReleasePress: () => void;
-};
-
-const formatPriceInput = (value: string) => {
-  const digits = value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
-  return digits ? Number(digits).toLocaleString('ko-KR') : '';
 };
 
 export function PriceAlertModal({
@@ -99,7 +95,7 @@ export function PriceAlertModal({
             <TextInput
               ref={ref}
               value={value}
-              onChangeText={(text) => onChange(formatPriceInput(text))}
+              onChangeText={(text) => onChange(formatOrderNumberInput(text))}
               onBlur={onBlur}
               keyboardType="number-pad"
               accessibilityLabel="설정 가격"

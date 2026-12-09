@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { isAxiosError } from 'axios';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChartPeriodSelector } from '@/components/productDetail/ChartPeriodSelector';
@@ -52,7 +52,7 @@ const DETAIL_TABS: { label: string; value: DetailTab }[] = [
 
 export default function ProductDetailScreen() {
   const { id, securityResume } = useLocalSearchParams<{ id: string; securityResume?: string }>();
-  const { data: product, isLoading, error } = useStockDetailQuery(Number(id));
+  const { data: product, isLoading, isFetching, error, refetch } = useStockDetailQuery(Number(id));
   const { mutate: toggleWishlist } = useWishlistMutation();
 
   const [selectedTab, setSelectedTab] = useState<DetailTab>('chart');
@@ -203,6 +203,18 @@ export default function ProductDetailScreen() {
             ? '상품 정보를 찾을 수 없습니다.'
             : '상품 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'}
         </Text>
+        {!isNotFound && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void refetch()}
+            disabled={isFetching}
+            className="mt-4 self-center rounded-lg border border-motu-grey-lighter bg-white px-4 py-2 active:opacity-60"
+          >
+            <Text className="font-pretendard-medium text-[13px] leading-[18px] text-motu-black">
+              {isFetching ? '불러오는 중…' : '다시 시도'}
+            </Text>
+          </Pressable>
+        )}
       </SafeAreaView>
     );
   }
