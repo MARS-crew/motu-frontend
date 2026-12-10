@@ -4,15 +4,16 @@ import { cssInterop } from 'nativewind';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AiAnalysisEmpty } from '@/components/portfolio/AiAnalysisEmpty';
+import { getInvestmentProfileError } from '@/apis/investmentProfile';
 import { LoginRequiredBox } from '@/components/home/LoginRequiredBox';
+import { AiAnalysisEmpty } from '@/components/portfolio/AiAnalysisEmpty';
 import { AssetCompositionCard } from '@/components/portfolio/AssetCompositionCard';
+import { InvestmentCoachingResult } from '@/components/portfolio/InvestmentCoachingResult';
+import { InvestmentProfileCard } from '@/components/portfolio/InvestmentProfileCard';
 import { useInvestmentProfileQuery } from '@/queries/useInvestmentProfileQuery';
 import { usePortfolioQuery } from '@/queries/usePortfolioQuery';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { getAssetComposition } from '@/utils/portfolio';
-import { getInvestmentProfileError } from '@/apis/investmentProfile';
-import { InvestmentProfileCard } from '@/components/portfolio/InvestmentProfileCard';
 
 cssInterop(Image, { className: 'style' });
 
@@ -20,6 +21,7 @@ export default function AiAnalysisScreen() {
   const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
   const analysis = useInvestmentProfileQuery();
   const portfolio = usePortfolioQuery();
+
   const profile = analysis.data?.status === 'ready' ? analysis.data.profile : null;
   const composition = portfolio.data
     ? getAssetComposition(portfolio.data.summary.cash, portfolio.data.holdings)
@@ -61,45 +63,51 @@ export default function AiAnalysisScreen() {
         >
           {!isLoggedIn ? (
             <LoginRequiredBox />
-          ) : analysis.isPending ? (
-            <ActivityIndicator className="py-20" />
-          ) : profile ? (
+          ) : (
             <View className="gap-[24px]">
-              <InvestmentProfileCard
-                title={profile.profile_type}
-                description={profile.summary}
-                period={profile.data_period}
-                tradeCount={profile.trade_count}
-              />
-              {portfolio.data && (
-                <AssetCompositionCard
-                  items={composition}
-                  valuation={portfolio.data.summary.valuation}
-                />
-              )}
+              {analysis.isPending ? (
+                <ActivityIndicator className="py-20" />
+              ) : profile ? (
+                <View className="gap-[24px]">
+                  <InvestmentProfileCard
+                    title={profile.profile_type}
+                    description={profile.summary}
+                    period={profile.data_period}
+                    tradeCount={profile.trade_count}
+                  />
+                  {portfolio.data && (
+                    <AssetCompositionCard
+                      items={composition}
+                      valuation={portfolio.data.summary.valuation}
+                    />
+                  )}
+                </View>
+              ) : analysis.data?.status === 'insufficient' ? (
+                <AiAnalysisEmpty onInvestPress={handleInvestPress} />
+              ) : analysis.isError ? (
+                <View className="gap-[16px]">
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    className="font-pretendard text-[12px] leading-[19.5px] text-motu-grey"
+                  >
+                    {getInvestmentProfileError(analysis.error) ??
+                      'AI 분석을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => void analysis.refetch()}
+                    className="min-h-[44px] items-center justify-center rounded-[8px] border border-motu-grey-lighter"
+                  >
+                    <Text className="font-pretendard-semibold text-[12px] text-motu-black">
+                      다시 시도
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
+
+              <InvestmentCoachingResult onInvestPress={handleInvestPress} />
             </View>
-          ) : analysis.data?.status === 'insufficient' ? (
-            <AiAnalysisEmpty onInvestPress={handleInvestPress} />
-          ) : analysis.isError ? (
-            <View className="gap-[16px]">
-              <Text
-                accessibilityLiveRegion="polite"
-                className="font-pretendard text-[12px] leading-[19.5px] text-motu-grey"
-              >
-                {getInvestmentProfileError(analysis.error) ??
-                  'AI 분석을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => void analysis.refetch()}
-                className="min-h-[44px] items-center justify-center rounded-[8px] border border-motu-grey-lighter"
-              >
-                <Text className="font-pretendard-semibold text-[12px] text-motu-black">
-                  다시 시도
-                </Text>
-              </Pressable>
-            </View>
-          ) : null}
+          )}
         </ScrollView>
       </View>
     </SafeAreaView>
