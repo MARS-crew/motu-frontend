@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { cssInterop } from 'nativewind';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import type { Holding } from '@/types/portfolio';
 import { formatRate, getChangeColorClass } from '@/utils/formatNumber';
@@ -10,11 +10,15 @@ cssInterop(Image, { className: 'style' });
 type HoldingListItemProps = {
   holding: Holding;
   isFirst: boolean;
+  onPress: () => void;
 };
 
-export function HoldingListItem({ holding, isFirst }: HoldingListItemProps) {
+export function HoldingListItem({ holding, isFirst, onPress }: HoldingListItemProps) {
   return (
-    <View
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${holding.name} 상세 보기`}
+      onPress={onPress}
       className={`flex-row items-center gap-3 px-4 py-3 ${
         isFirst ? '' : 'border-t border-motu-grey-lighter'
       }`}
@@ -51,6 +55,6 @@ export function HoldingListItem({ holding, isFirst }: HoldingListItemProps) {
           {formatRate(holding.returnRate)}
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 }

@@ -132,7 +132,14 @@ export default function PortfolioScreen() {
             <View className="mt-2 overflow-hidden rounded-xl border border-motu-grey-lighter bg-white">
               {sortedHoldings.length > 0 ? (
                 sortedHoldings.map((holding, index) => (
-                  <HoldingListItem key={holding.id} holding={holding} isFirst={index === 0} />
+                  <HoldingListItem
+                    key={holding.id}
+                    holding={holding}
+                    isFirst={index === 0}
+                    onPress={() =>
+                      router.push({ pathname: '/product/[id]', params: { id: String(holding.id) } })
+                    }
+                  />
                 ))
               ) : (
                 <Text className="py-10 text-center font-pretendard-medium text-xs leading-4 text-motu-grey">
