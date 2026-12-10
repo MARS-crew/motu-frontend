@@ -25,12 +25,16 @@ export const toPortfolio = (portfolio: PortfolioItem): Portfolio => ({
     logoImageUrl: holding.logoImageUrl,
     valuation: holding.evaluationAmount,
     returnRate: holding.profitRate,
+    volume: holding.volume,
+    listingDate: holding.listingDate,
   })),
 });
 
 // 예수금과 평가금액 상위 종목을 보여주고, 색이 모자라면 나머지 종목은 '기타'로 묶습니다.
 export const getAssetComposition = (cash: number, holdings: Holding[]): AssetCompositionItem[] => {
-  const sortedHoldings = [...holdings].sort((a, b) => b.valuation - a.valuation);
+  const sortedHoldings = holdings
+    .filter((holding) => holding.valuation > 0)
+    .sort((a, b) => b.valuation - a.valuation);
   const holdingColorCount = ASSET_COMPOSITION_COLORS.length - 1;
   const hasOthers = sortedHoldings.length > holdingColorCount;
   const visibleHoldings = sortedHoldings.slice(
@@ -42,9 +46,13 @@ export const getAssetComposition = (cash: number, holdings: Holding[]): AssetCom
     .reduce((sum, holding) => sum + holding.valuation, 0);
 
   const items = [
-    { label: '예수금', value: cash },
-    ...visibleHoldings.map((holding) => ({ label: holding.name, value: holding.valuation })),
-    ...(hasOthers ? [{ label: '기타', value: othersValue }] : []),
+    { id: 'cash', label: '예수금', value: Math.max(0, cash) },
+    ...visibleHoldings.map((holding) => ({
+      id: `stock-${holding.id}`,
+      label: holding.name,
+      value: holding.valuation,
+    })),
+    ...(hasOthers ? [{ id: 'others', label: '기타', value: othersValue }] : []),
   ];
 
   return items.map((item, index) => ({ ...item, color: ASSET_COMPOSITION_COLORS[index] }));
@@ -53,6 +61,10 @@ export const getAssetComposition = (cash: number, holdings: Holding[]): AssetCom
 export const sortHoldings = (holdings: Holding[], sort: HoldingSort) => {
   const sorted = [...holdings];
   switch (sort) {
+    case 'volume':
+      return sorted.sort((a, b) => b.volume - a.volume);
+    case 'recent':
+      return sorted.sort((a, b) => Date.parse(b.listingDate) - Date.parse(a.listingDate));
     case 'rateDesc':
       return sorted.sort((a, b) => b.returnRate - a.returnRate);
     case 'rateAsc':

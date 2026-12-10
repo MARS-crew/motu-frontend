@@ -1,8 +1,9 @@
 import { create, isAxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { ZodError } from 'zod';
 
-import { API_URL } from '@/constants/env';
+import { API_URL, AI_API_URL } from '@/constants/env';
 import { sessionTokensSchema, type SessionTokens } from '@/schemas/authSchema';
+import { investmentProfileRequestSchema } from '@/schemas/investmentProfileSchema';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { ApiErrorResponse, ApiResponse } from '@/types/api';
 import { tokenStorage } from '@/utils/tokenStorage';
@@ -11,6 +12,9 @@ type AuthRequestConfig = InternalAxiosRequestConfig & {
   hasRetriedAuth?: boolean;
   authSessionId?: number;
 };
+const isInvestmentProfileRequest = (config: InternalAxiosRequestConfig) =>
+  config.baseURL === AI_API_URL && config.url === '/api/investment/profile';
+
 type RefreshedSession = SessionTokens & { sessionRevision: number };
 
 const isTokenEndpoint = (url?: string) =>
@@ -97,6 +101,13 @@ api.interceptors.request.use(async (config) => {
   request.authSessionId ??= tokenStorage.getSessionId();
   const accessToken = await tokenStorage.getAccessToken();
   if (request.authSessionId !== tokenStorage.getSessionId()) throw new SessionChangedError();
+  if (isInvestmentProfileRequest(config)) {
+    if (!accessToken) throw new SessionChangedError();
+    // Axios 재시도에서는 이미 JSON 문자열일 수 있습니다. 이전 토큰은 재사용하지 않습니다.
+    const body: unknown = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
+    const period = investmentProfileRequestSchema.omit({ access_token: true }).parse(body ?? {});
+    config.data = investmentProfileRequestSchema.parse({ ...period, access_token: accessToken });
+  }
   if (accessToken) config.headers.set('Authorization', `Bearer ${accessToken}`);
   return config;
 });
@@ -119,6 +130,14 @@ api.interceptors.response.use(
     if (currentToken && rejectedToken !== `Bearer ${currentToken}`) {
       if (config.hasRetriedAuth) return Promise.reject(error);
       config.hasRetriedAuth = true;
+      return api.request(config);
+    }
+    if (isInvestmentProfileRequest(config)) {
+      // AI 서버 인증 거절만으로 앱 세션을 폐기하지 않습니다. 토큰 갱신 후 한 번만 재조회합니다.
+      if (config.hasRetriedAuth) return Promise.reject(error);
+      config.hasRetriedAuth = true;
+      const session = await refreshSession();
+      if (session.sessionRevision !== tokenStorage.getRevision()) throw new SessionChangedError();
       return api.request(config);
     }
     if (config.hasRetriedAuth || errorCode !== 'AUTH_TOKEN_EXPIRED') {
