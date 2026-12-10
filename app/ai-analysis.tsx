@@ -4,9 +4,8 @@ import { cssInterop } from 'nativewind';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AiAnalysisEmpty } from '@/components/portfolio/AiAnalysisEmpty';
 import { AiRecommendationSection } from '@/components/portfolio/AiRecommendationSection';
-import { InvestmentCoachSection } from '@/components/portfolio/InvestmentCoachSection';
+import { InvestmentCoachingResult } from '@/components/portfolio/InvestmentCoachingResult';
 import { InvestmentProfileCard } from '@/components/portfolio/InvestmentProfileCard';
 import { AI_ANALYSIS_PREVIEWS, AI_RECOMMENDATION_PREVIEW } from '@/constants/aiAnalysisPreview';
 
@@ -59,14 +58,14 @@ export default function AiAnalysisScreen() {
           {report ? (
             <View className="gap-[24px]">
               <InvestmentProfileCard {...report.profile} />
-              <InvestmentCoachSection {...report.coach} />
+              <InvestmentCoachingResult onInvestPress={handleInvestPress} />
               <AiRecommendationSection
                 products={AI_RECOMMENDATION_PREVIEW}
                 onProductPress={handleProductPress}
               />
             </View>
           ) : (
-            <AiAnalysisEmpty onInvestPress={handleInvestPress} />
+            <InvestmentCoachingResult onInvestPress={handleInvestPress} />
           )}
         </ScrollView>
       </View>
