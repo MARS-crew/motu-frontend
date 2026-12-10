@@ -4,11 +4,10 @@ import { cssInterop } from 'nativewind';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AiAnalysisEmpty } from '@/components/portfolio/AiAnalysisEmpty';
-import { AiRecommendationSection } from '@/components/portfolio/AiRecommendationSection';
+import { InvestmentRecommendationsResult } from '@/components/portfolio/InvestmentRecommendationsResult';
 import { InvestmentCoachSection } from '@/components/portfolio/InvestmentCoachSection';
 import { InvestmentProfileCard } from '@/components/portfolio/InvestmentProfileCard';
-import { AI_ANALYSIS_PREVIEWS, AI_RECOMMENDATION_PREVIEW } from '@/constants/aiAnalysisPreview';
+import { AI_ANALYSIS_PREVIEWS } from '@/constants/aiAnalysisPreview';
 
 cssInterop(Image, { className: 'style' });
 
@@ -22,8 +21,8 @@ export default function AiAnalysisScreen() {
 
   const handleBack = () => router.dismissTo('/portfolio');
   const handleInvestPress = () => router.dismissTo('/market');
-  const handleProductPress = (keyword: string) =>
-    router.push({ pathname: '/search', params: { keyword } });
+  const handleProductPress = (stockId: number) =>
+    router.push({ pathname: '/product/[id]', params: { id: String(stockId) } });
 
   return (
     <SafeAreaView className="flex-1 bg-motu-bg">
@@ -60,13 +59,16 @@ export default function AiAnalysisScreen() {
             <View className="gap-[24px]">
               <InvestmentProfileCard {...report.profile} />
               <InvestmentCoachSection {...report.coach} />
-              <AiRecommendationSection
-                products={AI_RECOMMENDATION_PREVIEW}
+              <InvestmentRecommendationsResult
+                onInvestPress={handleInvestPress}
                 onProductPress={handleProductPress}
               />
             </View>
           ) : (
-            <AiAnalysisEmpty onInvestPress={handleInvestPress} />
+            <InvestmentRecommendationsResult
+              onInvestPress={handleInvestPress}
+              onProductPress={handleProductPress}
+            />
           )}
         </ScrollView>
       </View>

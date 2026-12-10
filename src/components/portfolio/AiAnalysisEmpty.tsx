@@ -6,6 +6,8 @@ cssInterop(Image, { className: 'style' });
 
 type AiAnalysisEmptyProps = {
   onInvestPress: () => void;
+  title?: string;
+  description?: string;
 };
 
 const ANALYSIS_GUIDES = [
@@ -21,7 +23,11 @@ const ANALYSIS_GUIDES = [
   },
 ];
 
-export function AiAnalysisEmpty({ onInvestPress }: AiAnalysisEmptyProps) {
+export function AiAnalysisEmpty({
+  onInvestPress,
+  title = 'AI가 분석할 투자 내역이 부족해요.',
+  description = '더 많은 투자 활동을 통해 AI 분석 결과를 받아보세요.',
+}: AiAnalysisEmptyProps) {
   return (
     <View className="gap-[24px]">
       <View className="items-center rounded-[12px] border border-motu-grey-lighter bg-motu-surface-card px-[17px] py-[32px]">
@@ -34,10 +40,10 @@ export function AiAnalysisEmpty({ onInvestPress }: AiAnalysisEmptyProps) {
           />
         </View>
         <Text className="mt-[16px] text-center font-pretendard-bold text-[14px] leading-[22.75px] text-motu-black text-no-font-padding">
-          AI가 분석할 투자 내역이 부족해요.
+          {title}
         </Text>
         <Text className="mt-[8px] text-center font-pretendard text-[12px] leading-[19.5px] text-motu-grey text-no-font-padding">
-          더 많은 투자 활동을 통해 AI 분석 결과를 받아보세요.
+          {description}
         </Text>
         <Pressable
           accessibilityRole="button"
