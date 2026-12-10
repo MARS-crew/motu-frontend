@@ -1,3 +1,5 @@
+import { useIsFocused } from 'expo-router';
+import { tokenStorage } from '@/utils/tokenStorage';
 import { useQuery } from '@tanstack/react-query';
 
 import { getPortfolio } from '@/apis/portfolio';
@@ -8,10 +10,15 @@ import { toPortfolio } from '@/utils/portfolio';
 export const usePortfolioQuery = () => {
   const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
 
+  const isFocused = useIsFocused();
   return useQuery({
-    queryKey: ['portfolio'],
-    queryFn: getPortfolio,
-    select: toPortfolio,
-    enabled: isLoggedIn,
+    queryKey: ['portfolio', tokenStorage.getSessionId()],
+    queryFn: ({ signal }) => getPortfolio(signal),
+    select: (data) => (isLoggedIn ? toPortfolio(data) : undefined),
+    enabled: isLoggedIn && isFocused,
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: 'always',
   });
 };
