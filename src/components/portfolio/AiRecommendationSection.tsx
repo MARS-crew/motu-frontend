@@ -1,18 +1,12 @@
 import { Pressable, Text, View } from 'react-native';
 
-import { formatPoint } from '@/utils/formatNumber';
+import type { RecommendedProduct } from '@/schemas/investmentRecommendationsSchema';
 
-type RecommendedProduct = {
-  name: string;
-  category: string;
-  price: number;
-  reason: string;
-  badgeClassName: string;
-};
+const PRODUCT_BADGE_CLASSES = ['bg-motu-green', 'bg-motu-amber'];
 
 type AiRecommendationSectionProps = {
   products: RecommendedProduct[];
-  onProductPress: (name: string) => void;
+  onProductPress: (stockId: number) => void;
 };
 
 export function AiRecommendationSection({
@@ -32,12 +26,12 @@ export function AiRecommendationSection({
       </Text>
 
       <View className="mt-[12px] gap-[8px]">
-        {products.map(({ name, category, price, reason, badgeClassName }) => (
+        {products.map(({ stock_id, name, category, current_price, reason }, index) => (
           <Pressable
-            key={name}
+            key={stock_id}
             accessibilityRole="button"
-            accessibilityHint="상품 이름으로 검색해요."
-            onPress={() => onProductPress(name)}
+            accessibilityHint="추천 상품 상세로 이동해요."
+            onPress={() => onProductPress(stock_id)}
             className="gap-[8px] rounded-[12px] border border-motu-grey-lighter bg-motu-surface-card px-[17px] py-[12px] active:opacity-80"
           >
             <View className="flex-row items-center gap-[12px]">
@@ -45,7 +39,7 @@ export function AiRecommendationSection({
                 accessible={false}
                 accessibilityElementsHidden
                 importantForAccessibility="no-hide-descendants"
-                className={`h-[36px] w-[36px] items-center justify-center rounded-full ${badgeClassName}`}
+                className={`h-[36px] w-[36px] items-center justify-center rounded-full ${PRODUCT_BADGE_CLASSES[index % PRODUCT_BADGE_CLASSES.length]}`}
               >
                 <Text className="font-pretendard-bold text-[13px] leading-[13px] text-motu-on-cta text-no-font-padding">
                   {name.charAt(0)}
@@ -63,7 +57,7 @@ export function AiRecommendationSection({
                 </Text>
               </View>
               <Text className="font-pretendard-semibold text-[12px] leading-[18px] tracking-[-0.24px] text-motu-black text-no-font-padding">
-                {formatPoint(price)}
+                {current_price}
               </Text>
             </View>
             <Text className="font-pretendard text-[11px] leading-[17.875px] text-motu-grey text-no-font-padding">

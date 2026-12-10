@@ -3,6 +3,7 @@ import { ZodError } from 'zod';
 
 import { API_URL, AI_API_URL } from '@/constants/env';
 import { sessionTokensSchema, type SessionTokens } from '@/schemas/authSchema';
+import { investmentRecommendationsRequestSchema } from '@/schemas/investmentRecommendationsSchema';
 import { investmentCoachingRequestSchema } from '@/schemas/investmentCoachingSchema';
 import { investmentProfileRequestSchema } from '@/schemas/investmentProfileSchema';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -17,6 +18,9 @@ type AuthRequestConfig = InternalAxiosRequestConfig & {
 type RefreshedSession = SessionTokens & {
   sessionRevision: number;
 };
+
+const isInvestmentRecommendationsRequest = (config: InternalAxiosRequestConfig) =>
+  config.baseURL === AI_API_URL && config.url === '/api/investment/recommendations';
 
 const isInvestmentCoachingRequest = (config: InternalAxiosRequestConfig) =>
   config.baseURL === AI_API_URL && config.url === '/api/investment/coaching';
@@ -95,10 +99,7 @@ export function refreshSession(): Promise<RefreshedSession> {
         throw new SessionChangedError();
       }
 
-      const persistence = tokenStorage.rotateTokens(
-        tokens.accessToken,
-        tokens.refreshToken,
-      );
+      const persistence = tokenStorage.rotateTokens(tokens.accessToken, tokens.refreshToken);
       const sessionRevision = tokenStorage.getRevision();
 
       persistenceRevision = sessionRevision;
@@ -151,7 +152,10 @@ api.interceptors.request.use(async (config) => {
     throw new SessionChangedError();
   }
 
-  if (isInvestmentCoachingRequest(config)) {
+  if (isInvestmentRecommendationsRequest(config)) {
+    if (!accessToken) throw new SessionChangedError();
+    config.data = investmentRecommendationsRequestSchema.parse({ access_token: accessToken });
+  } else if (isInvestmentCoachingRequest(config)) {
     if (!accessToken) {
       throw new SessionChangedError();
     }
@@ -166,12 +170,9 @@ api.interceptors.request.use(async (config) => {
     }
 
     // 날짜 조건은 유지하고 이전 본문 토큰만 교체합니다.
-    const body: unknown =
-      typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
+    const body: unknown = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
 
-    const period = investmentProfileRequestSchema
-      .omit({ access_token: true })
-      .parse(body ?? {});
+    const period = investmentProfileRequestSchema.omit({ access_token: true }).parse(body ?? {});
 
     config.data = investmentProfileRequestSchema.parse({
       ...period,
@@ -189,11 +190,7 @@ api.interceptors.request.use(async (config) => {
 api.interceptors.response.use(
   (response) => response,
   async (error: unknown) => {
-    if (
-      !isAxiosError<ApiErrorResponse>(error) ||
-      error.response?.status !== 401 ||
-      !error.config
-    ) {
+    if (!isAxiosError<ApiErrorResponse>(error) || error.response?.status !== 401 || !error.config) {
       return Promise.reject(error);
     }
 
@@ -227,6 +224,7 @@ api.interceptors.response.use(
     }
 
     if (
+      isInvestmentRecommendationsRequest(config) ||
       isInvestmentCoachingRequest(config) ||
       isInvestmentProfileRequest(config)
     ) {

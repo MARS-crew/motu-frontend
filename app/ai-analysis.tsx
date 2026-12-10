@@ -8,6 +8,7 @@ import { getInvestmentProfileError } from '@/apis/investmentProfile';
 import { LoginRequiredBox } from '@/components/home/LoginRequiredBox';
 import { AiAnalysisEmpty } from '@/components/portfolio/AiAnalysisEmpty';
 import { AssetCompositionCard } from '@/components/portfolio/AssetCompositionCard';
+import { InvestmentRecommendationsResult } from '@/components/portfolio/InvestmentRecommendationsResult';
 import { InvestmentCoachingResult } from '@/components/portfolio/InvestmentCoachingResult';
 import { InvestmentProfileCard } from '@/components/portfolio/InvestmentProfileCard';
 import { useInvestmentProfileQuery } from '@/queries/useInvestmentProfileQuery';
@@ -29,6 +30,8 @@ export default function AiAnalysisScreen() {
 
   const handleBack = () => router.dismissTo('/portfolio');
   const handleInvestPress = () => router.dismissTo('/market');
+  const handleProductPress = (stockId: number) =>
+    router.push({ pathname: '/product/[id]', params: { id: String(stockId) } });
 
   return (
     <SafeAreaView className="flex-1 bg-motu-bg">
@@ -106,6 +109,10 @@ export default function AiAnalysisScreen() {
               ) : null}
 
               <InvestmentCoachingResult onInvestPress={handleInvestPress} />
+              <InvestmentRecommendationsResult
+                onInvestPress={handleInvestPress}
+                onProductPress={handleProductPress}
+              />
             </View>
           )}
         </ScrollView>
