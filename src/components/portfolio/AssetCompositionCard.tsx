@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 import Svg, { Circle, G } from 'react-native-svg';
 
+import themeColors from '@/constants/themeColors.json';
 import type { AssetCompositionItem } from '@/types/portfolio';
 
 type AssetCompositionCardProps = {
@@ -25,11 +26,14 @@ export function AssetCompositionCard({ items, valuation }: AssetCompositionCardP
   const getRatio = (value: number) => (total > 0 ? value / total : 0);
 
   // 피그마처럼 12시 방향에서 시계 반대 방향으로 그리고, 예수금 조각이 12시에서 끝나도록 마지막에 둡니다.
-  const chartItems = [...items.slice(1), items[0]];
+  const chartItems = items.length
+    ? [...items.slice(1), items[0]].filter((item) => item.value > 0)
+    : [];
   let offset = 0;
   const segments = chartItems.map((item) => {
     const length = getRatio(item.value) * CIRCUMFERENCE;
-    const segment = { ...item, length, offset };
+    const gap = chartItems.length > 1 ? Math.min(SEGMENT_GAP, length * 0.15) : 0;
+    const segment = { ...item, length, offset, gap };
     offset += length;
     return segment;
   });
@@ -41,17 +45,28 @@ export function AssetCompositionCard({ items, valuation }: AssetCompositionCardP
       </Text>
 
       <View className="mt-2 h-[172px] items-center justify-center">
-        <Svg width={CHART_SIZE} height={CHART_SIZE}>
+        <Svg
+          width={CHART_SIZE}
+          height={CHART_SIZE}
+          accessible
+          accessibilityLabel={`자산 구성. ${items.map((item) => `${item.label} ${Math.round(getRatio(item.value) * 100)}%`).join(', ')}`}
+        >
           <G transform={`translate(${CHART_SIZE / 2} ${CHART_SIZE / 2}) rotate(-90) scale(1 -1)`}>
+            <Circle
+              r={RADIUS}
+              fill="none"
+              stroke={themeColors['motu-grey-lighter']}
+              strokeWidth={RING_WIDTH}
+            />
             {segments.map((segment) =>
-              segment.length > SEGMENT_GAP ? (
+              segment.length > 0 ? (
                 <Circle
-                  key={segment.label}
+                  key={segment.id}
                   r={RADIUS}
                   fill="none"
                   stroke={segment.color}
                   strokeWidth={RING_WIDTH}
-                  strokeDasharray={`${segment.length - SEGMENT_GAP} ${CIRCUMFERENCE}`}
+                  strokeDasharray={`${segment.length - segment.gap} ${CIRCUMFERENCE}`}
                   strokeDashoffset={-segment.offset}
                 />
               ) : null,
@@ -70,9 +85,9 @@ export function AssetCompositionCard({ items, valuation }: AssetCompositionCardP
 
       <View className="mt-3 gap-2">
         {chunkPairs(items).map((pair) => (
-          <View key={pair[0].label} className="flex-row gap-4">
+          <View key={pair[0].id} className="flex-row gap-4">
             {pair.map((item) => (
-              <View key={item.label} className="flex-1 flex-row items-center gap-2">
+              <View key={item.id} className="flex-1 flex-row items-center gap-2">
                 {/* 항목별 색상은 데이터 순서로 정해져 style로 지정합니다. */}
                 <View
                   className="h-2.5 w-2.5 rounded-full"
