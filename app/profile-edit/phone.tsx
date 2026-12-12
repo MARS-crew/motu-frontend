@@ -82,9 +82,8 @@ export default function PhoneChangeScreen() {
     else router.replace('/profile-edit/form');
   };
   const handleToastHide = useCallback(() => setToastMessage(null), []);
-  // 2차 보안을 설정한 회원만 연락처를 바꿀 수 있어, 디자인대로 2차 보안 설정 화면으로 보냅니다.
-  const goToTwoFactorSetup = () =>
-    router.replace({ pathname: '/two-factor-verify', params: { preview: 'required' } });
+  // 2차 보안을 설정한 회원만 연락처를 바꿀 수 있어, 안내 토스트가 있는 2차 보안 필요 화면으로 보냅니다.
+  const goToTwoFactorSetup = () => router.replace('/two-factor-required');
 
   const handleSend = async () => {
     if (isBusyRef.current || !(await trigger('phoneNumber'))) return;
