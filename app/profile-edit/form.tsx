@@ -51,11 +51,11 @@ export default function ProfileEditFormScreen() {
   };
   const handleToastHide = useCallback(() => setToastMessage(null), []);
 
-  // 2차 보안을 설정한 회원만 연락처를 바꿀 수 있어, 미설정 시 2차 보안 설정 화면으로 보냅니다.
+  // 2차 보안을 설정한 회원만 연락처를 바꿀 수 있어, 미설정 시 안내 토스트가 있는 2차 보안 필요 화면으로 보냅니다.
   const handleContactChangePress = () => {
     if (!myInfo) return;
     if (myInfo.twoFactorStatus !== 'ENABLED') {
-      router.push({ pathname: '/two-factor-verify', params: { preview: 'required' } });
+      router.push('/two-factor-required');
       return;
     }
     router.push('/profile-edit/phone');
