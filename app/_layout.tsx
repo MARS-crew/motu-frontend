@@ -7,6 +7,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { LoginCompletionObserver } from '@/components/login/LoginCompletionObserver';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { PushNotificationObserver } from '@/components/PushNotificationObserver';
 import { queryClient } from '@/queries/queryClient';
 import { useAppFonts } from '@/hooks/useAppFonts';
@@ -15,6 +17,7 @@ import { useRestoreSession } from '@/hooks/useRestoreSession';
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
   const { isLoaded, error } = useAppFonts();
   const isSessionReady = useRestoreSession();
 
@@ -28,7 +31,17 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <SafeAreaProvider>
-        <Stack screenOptions={{ headerShown: false }} />
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Protected guard={isLoggedIn}>
+            <Stack.Screen name="profile-edit" />
+            <Stack.Screen name="notification-settings" />
+            <Stack.Screen name="notification" />
+            <Stack.Screen name="two-factor-security" />
+            <Stack.Screen name="two-factor-required" />
+            <Stack.Screen name="two-factor-verify" />
+          </Stack.Protected>
+        </Stack>
+        <LoginCompletionObserver />
         <PushNotificationObserver />
         <StatusBar style="dark" />
       </SafeAreaProvider>

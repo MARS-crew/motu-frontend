@@ -48,7 +48,7 @@ function TwoFactorSessionContent({
   const intent = parseTwoFactorIntent(rawIntent);
   const { isComplete } = session;
   useEffect(() => {
-    if (!isComplete) return;
+    if (!isComplete || parseTwoFactorIntent(rawIntent)?.kind === 'login') return;
     const sessionId = tokenStorage.getSessionId();
     const timeout = setTimeout(() => {
       if (sessionId === tokenStorage.getSessionId())

@@ -16,7 +16,9 @@ export function useLogoutMutation() {
     mutationFn: async () => {
       const sessionId = tokenStorage.getSessionId();
       await unregisterPushInstallation();
+      if (sessionId !== tokenStorage.getSessionId()) throw new SessionChangedError();
       const refreshToken = await tokenStorage.getRefreshToken();
+      if (sessionId !== tokenStorage.getSessionId()) throw new SessionChangedError();
       if (refreshToken) await postLogout(refreshToken).catch(() => undefined);
       if (sessionId !== tokenStorage.getSessionId()) throw new SessionChangedError();
 

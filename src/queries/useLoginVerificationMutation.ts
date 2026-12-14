@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { postLoginVerification, postConfirmLoginVerification } from '@/apis/auth';
+import { useLoginFlowStore } from '@/stores/useLoginFlowStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { pendingLoginStorage } from '@/utils/pendingLoginStorage';
 import { saveLoginSession } from '@/utils/loginSession';
@@ -57,6 +58,7 @@ export function useConfirmLoginVerificationMutation() {
       await client.cancelQueries();
       if (revision !== tokenStorage.getRevision()) return;
       client.removeQueries();
+      useLoginFlowStore.getState().beginCompletion(tokenStorage.getSessionId());
       useAuthStore.getState().setLoggedIn(true);
     },
   });

@@ -87,7 +87,7 @@ export default function NewDeviceScreen() {
       isBusyRef.current = false;
     }
   };
-  if (challenge.isPending) return null;
+  if (challenge.isPending || confirm.isSuccess) return null;
   if (!challenge.data) return <Redirect href="/login" />;
   if (error?.code === 'AUTH_INVALID_LOGIN_TOKEN') return <Redirect href="/login" />;
   const target = delivery.data ?? challenge.data;

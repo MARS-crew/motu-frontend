@@ -14,7 +14,13 @@ export function getTwoFactorReturnRoute(intent: TwoFactorIntent | null, resumeAc
   if (intent.kind === 'login') {
     if (intent.returnTo) return intent.returnTo;
     return intent.stockId
-      ? { pathname: '/product/[id]', params: { id: String(intent.stockId) } }
+      ? {
+          pathname: '/product/[id]',
+          params: {
+            id: String(intent.stockId),
+            ...(resumeAction && intent.side ? { securityResume: intent.side } : {}),
+          },
+        }
       : '/(tabs)';
   }
   if (intent.kind === 'phone-change')
