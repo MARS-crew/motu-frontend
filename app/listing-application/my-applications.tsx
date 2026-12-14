@@ -1,8 +1,11 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useDeleteListingDraftMutation } from '@/queries/useDeleteListingDraftMutation';
+import { FormMessage } from '@/components/FormMessage';
+import { getAuthError } from '@/utils/authError';
 import { useListingAccess } from '@/hooks/useListingAccess';
 
 import { TopBar } from '@/components/TopBar';
@@ -24,6 +27,19 @@ export default function MyListingApplicationsScreen() {
   const { isScrolled, handleScroll } = useHeaderScroll();
   const [filter, setFilter] = useState<ListingApplicationFilter>('all');
   const access = useListingAccess();
+  const deletion = useDeleteListingDraftMutation();
+  const deleteLock = useRef(false);
+  const handleDelete = async (id: string) => {
+    if (deleteLock.current) return;
+    deleteLock.current = true;
+    try {
+      await deletion.mutateAsync(Number(id));
+    } catch {
+      /* 실패 시 카드를 유지하고 서버 메시지를 표시합니다. */
+    } finally {
+      deleteLock.current = false;
+    }
+  };
   const draftsQuery = useListingDraftsQuery(5);
   const summary = draftsQuery.isSuccess ? draftsQuery.data : undefined;
   const applications = useListingDraftStore((state) => state.applications);
@@ -63,12 +79,21 @@ export default function MyListingApplicationsScreen() {
         contentContainerClassName="flex-grow gap-4 px-6 pb-7 pt-3"
         showsVerticalScrollIndicator={false}
       >
+        {deletion.isError && (
+          <FormMessage
+            message={getAuthError(deletion.error)?.message}
+            hasDesignMessagesOnly={false}
+            size="double"
+          />
+        )}
         <ListingApplicationFilters value={filter} onChange={setFilter} />
         <View className="gap-2.5">
           {items.map((application) => (
             <ListingApplicationCard
               key={application.id}
               application={application}
+              disabled={deletion.isPending}
+              onDelete={(id) => void handleDelete(id)}
               onContinue={handleContinue}
               onOpen={handleOpen}
             />

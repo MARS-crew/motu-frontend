@@ -33,8 +33,8 @@ export default function ListingReviewScreen() {
   const submit = useSubmitListingMutation(id);
   const lock = useRef(false);
   const application = query.data;
-  const parsed = listingDraftDetailSchema.safeParse(application);
-  const saved = parsed.success ? parsed.data : null;
+  const parsed = listingDraftDetailSchema.shape.data.safeParse(application?.data);
+  const saved = parsed.success ? { data: parsed.data } : null;
   const draft =
     saved && application
       ? {

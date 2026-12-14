@@ -1,6 +1,7 @@
 import { Controller, type Control, type FieldErrors } from 'react-hook-form';
 import { View, Text, type TextInputProps } from 'react-native';
 
+import { formatPhoneInput } from '@/utils/formatPhone';
 import { TextField } from '@/components/TextField';
 import { ListingCategoryField } from '@/components/listingApplication/ListingCategoryField';
 import { ListingFileField } from '@/components/listingApplication/ListingFileField';
@@ -13,6 +14,7 @@ type ListingBasicInfoFieldsProps = {
   isSaving?: boolean;
   errors: FieldErrors<ListingBasicInfoForm>;
   onFieldLayout: (field: keyof ListingBasicInfoForm, offset: number) => void;
+  onFieldFocus?: (field: keyof ListingBasicInfoForm) => void;
   onImagePress: (field: 'logo' | 'coverImage') => void;
 };
 
@@ -21,6 +23,7 @@ export function ListingBasicInfoFields({
   isSaving = false,
   errors,
   onFieldLayout,
+  onFieldFocus,
   onImagePress,
 }: ListingBasicInfoFieldsProps) {
   const renderTextField = (
@@ -42,8 +45,9 @@ export function ListingBasicInfoFields({
             label={label}
             editable={!isSaving}
             value={value}
-            onChangeText={onChange}
+            onChangeText={(text) => onChange(name === 'phone' ? formatPhoneInput(text) : text)}
             onBlur={onBlur}
+            onFocus={() => onFieldFocus?.(name)}
             inputRef={ref}
             hasBaselineOffset={false}
             errorMessage={errors[name]?.message}
@@ -157,6 +161,8 @@ export function ListingBasicInfoFields({
         isRequired: true,
         placeholder: '예: 010-1234-5678',
         keyboardType: 'phone-pad',
+        inputMode: 'tel',
+        maxLength: 13,
       })}
     </>
   );

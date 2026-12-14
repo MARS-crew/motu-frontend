@@ -45,7 +45,7 @@ export function toListingRemoteImage(
 }
 
 export function toListingBasicForm(
-  draft: ListingDraftDetail,
+  draft: Pick<ListingDraftDetail, 'data'>,
   sectors: Sector[],
   logo: ListingFileCollection | null,
   cover: ListingFileCollection | null,

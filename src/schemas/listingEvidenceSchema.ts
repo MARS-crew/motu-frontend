@@ -17,7 +17,7 @@ export const evidenceLinkSchema = z
     } catch {
       return false;
     }
-  }, '올바른 외부 링크 URL을 입력해 주세요.');
+  }, 'https://로 시작하는 올바른 주소를 입력해 주세요.');
 
 export const evidenceFileSchema = z
   .object({
@@ -61,7 +61,7 @@ export const listingEvidenceSchema = z.object({
     .string()
     .refine(
       (value) => !value.trim() || evidenceLinkSchema.safeParse(value).success,
-      '올바른 외부 링크 URL을 입력해 주세요.',
+      'https://로 시작하는 올바른 주소를 입력해 주세요.',
     ),
   description: z
     .string()

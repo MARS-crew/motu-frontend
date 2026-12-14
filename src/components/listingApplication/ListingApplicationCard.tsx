@@ -13,6 +13,7 @@ const CARD_CLASS_NAME =
 
 type ListingApplicationCardProps = {
   application: ListingApplicationListItem;
+  disabled?: boolean;
   onContinue: (id: string) => void;
   onDelete?: (id: string) => void;
   onOpen: (id: string) => void;
@@ -20,6 +21,7 @@ type ListingApplicationCardProps = {
 
 export function ListingApplicationCard({
   application,
+  disabled = false,
   onContinue,
   onDelete,
   onOpen,
@@ -28,6 +30,7 @@ export function ListingApplicationCard({
   const content = (
     <>
       <Summary
+        disabled={disabled}
         accessibilityRole={application.status === 'draft' ? 'button' : undefined}
         accessibilityLabel={
           application.status === 'draft' ? `${application.name} 신청 상세 보기` : undefined
@@ -68,6 +71,7 @@ export function ListingApplicationCard({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${application.name} 이어서 작성`}
+            disabled={disabled}
             onPress={() => onContinue(application.id)}
             className="h-9 flex-1 items-center justify-center rounded-lg bg-motu-grey-lighter active:opacity-60"
           >
@@ -78,7 +82,7 @@ export function ListingApplicationCard({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${application.name} 삭제`}
-            disabled={!onDelete}
+            disabled={disabled || !onDelete}
             onPress={() => onDelete?.(application.id)}
             className="h-9 flex-1 items-center justify-center rounded-lg border border-motu-grey-lighter bg-white active:opacity-60"
           >
