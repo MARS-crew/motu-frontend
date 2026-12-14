@@ -25,7 +25,7 @@ export function useTwoFactorGate() {
           pathname: '/login',
           params:
             intent.kind === 'order'
-              ? { returnStockId: String(intent.stockId) }
+              ? { returnStockId: String(intent.stockId), returnOrderSide: intent.side }
               : intent.kind === 'listing'
                 ? { returnTo: '/listing-application' }
                 : {},

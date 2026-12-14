@@ -28,5 +28,21 @@ export default function ListingApplicationLayout() {
     }
   }
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={access.isLoggedIn}>
+        <Stack.Screen name="basic-info" />
+        <Stack.Screen name="trading-info" />
+        <Stack.Screen name="service-metrics" />
+        <Stack.Screen name="evidence" />
+        <Stack.Screen name="review" />
+        <Stack.Screen name="my-applications" />
+        <Stack.Screen name="application-detail" />
+        <Stack.Screen name="complete" />
+        <Stack.Screen name="supplement" />
+        <Stack.Screen name="supplement-evidence" />
+        <Stack.Screen name="supplement-complete" />
+      </Stack.Protected>
+    </Stack>
+  );
 }

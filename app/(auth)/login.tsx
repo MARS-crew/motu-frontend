@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { Redirect, router, useLocalSearchParams, useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
+  BackHandler,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -20,6 +21,7 @@ import { SecuritySetupModal } from '@/components/login/SecuritySetupModal';
 import { TextField } from '@/components/TextField';
 import { useLoginMutation } from '@/queries/useLoginMutation';
 import { loginSchema, type LoginForm } from '@/schemas/authSchema';
+import { useLoginFlowStore } from '@/stores/useLoginFlowStore';
 import { getLoginFailure } from '@/utils/loginError';
 import { getLoginRestriction } from '@/utils/authError';
 
@@ -27,9 +29,10 @@ const LOGIN_UNAVAILABLE_MESSAGE = '로그인하지 못했어요. 잠시 후 다�
 
 export default function LoginScreen() {
   // 개발 환경에서만 Figma의 실패 화면을 API 요청 없이 확인합니다.
-  const { preview, returnStockId, returnTo } = useLocalSearchParams<{
+  const { preview, returnStockId, returnTo, returnOrderSide } = useLocalSearchParams<{
     preview?: string;
     returnStockId?: string;
+    returnOrderSide?: string;
     returnTo?: string;
   }>();
   const isErrorPreview = __DEV__ && preview === 'error';
@@ -64,20 +67,23 @@ export default function LoginScreen() {
     setHasPreviewError(false);
     try {
       await handleSubmit(async (form) => {
+        useLoginFlowStore.getState().setReturnIntent({
+          kind: 'login',
+          returnTo: returnTo === '/listing-application' ? returnTo : undefined,
+          stockId:
+            Number.isSafeInteger(Number(returnStockId)) && Number(returnStockId) > 0
+              ? Number(returnStockId)
+              : undefined,
+          side:
+            returnOrderSide === 'buy' || returnOrderSide === 'sell' ? returnOrderSide : undefined,
+        });
         const { result } = await login(form);
         if (result.verificationRequired) {
           if (result.method === 'SMS')
             router.push({
               pathname: '/two-factor-session',
               params: {
-                intent: JSON.stringify({
-                  kind: 'login',
-                  returnTo: returnTo === '/listing-application' ? returnTo : undefined,
-                  stockId:
-                    Number.isSafeInteger(Number(returnStockId)) && Number(returnStockId) > 0
-                      ? Number(returnStockId)
-                      : undefined,
-                }),
+                intent: JSON.stringify(useLoginFlowStore.getState().returnIntent),
               },
             });
           else router.push('/new-device');
@@ -98,9 +104,19 @@ export default function LoginScreen() {
     if (error) reset();
   };
   const handleBack = () => {
-    if (router.canGoBack()) router.back();
-    else router.replace('/(tabs)');
+    useLoginFlowStore.getState().reset();
+    router.dismissTo('/(tabs)');
   };
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        useLoginFlowStore.getState().reset();
+        router.dismissTo('/(tabs)');
+        return true;
+      });
+      return () => subscription.remove();
+    }, []),
+  );
 
   if (__DEV__ && (preview === 'locked' || preview === 'suspended')) {
     return (

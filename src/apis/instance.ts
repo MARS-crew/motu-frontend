@@ -1,3 +1,4 @@
+import { useLoginFlowStore } from '@/stores/useLoginFlowStore';
 import { create, isAxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { ZodError } from 'zod';
 
@@ -56,6 +57,7 @@ export class SessionChangedError extends Error {
 }
 
 export async function clearAuthSession() {
+  useLoginFlowStore.getState().reset();
   useAuthStore.getState().setLoggedIn(false);
   await tokenStorage.clear();
 }

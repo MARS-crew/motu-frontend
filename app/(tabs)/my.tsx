@@ -132,7 +132,7 @@ export default function MyScreen() {
           )}
         </View>
       </ScrollView>
-      {accountAction && (
+      {isLoggedIn && accountAction && (
         <MyAccountActionModal action={accountAction} onClose={handleCloseAccountAction} />
       )}
     </SafeAreaView>

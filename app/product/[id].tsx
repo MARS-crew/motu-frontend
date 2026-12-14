@@ -60,6 +60,7 @@ export default function ProductDetailScreen() {
   const [alertModal, setAlertModal] = useState<'form' | 'release' | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
+  const [loginOrderSide, setLoginOrderSide] = useState<OrderSide | null>(null);
   const [orderSide, setOrderSide] = useState<OrderSide | null>(null);
   const [loginRequiredReason, setLoginRequiredReason] = useState<LoginRequiredReason | null>(null);
   const { isScrolled, handleScroll } = useHeaderScroll();
@@ -125,6 +126,7 @@ export default function ProductDetailScreen() {
   const handleOrderPress = useCallback(
     async (side: OrderSide) => {
       if (!isLoggedIn) {
+        setLoginOrderSide(side);
         setLoginRequiredReason('order');
         return;
       }
@@ -164,7 +166,15 @@ export default function ProductDetailScreen() {
 
   const handleLoginPress = () => {
     setLoginRequiredReason(null);
-    router.push({ pathname: '/login', params: { returnStockId: id } });
+    router.push({
+      pathname: '/login',
+      params: {
+        returnStockId: id,
+        ...(loginRequiredReason === 'order' && loginOrderSide
+          ? { returnOrderSide: loginOrderSide }
+          : {}),
+      },
+    });
   };
 
   const handleOrderHistoryPress = () => {

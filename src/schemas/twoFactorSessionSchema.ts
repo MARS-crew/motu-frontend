@@ -38,6 +38,7 @@ export const twoFactorIntentSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('phone-change'), returnIntent: z.string().optional() }),
   z.object({
     kind: z.literal('login'),
+    side: z.enum(['buy', 'sell']).optional(),
     stockId: z.number().int().positive().optional(),
     returnTo: z.literal('/listing-application').optional(),
   }),
