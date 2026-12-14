@@ -19,7 +19,7 @@ import { useHeaderScroll } from '@/hooks/useHeaderScroll';
 
 export default function PortfolioScreen() {
   const { isScrolled, handleScroll } = useHeaderScroll();
-  const [sort, setSort] = useState<HoldingSort>('valuation');
+  const [sort, setSort] = useState<HoldingSort>('tradeAmount');
   const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
   const { data: portfolio, isPending, isError, refetch } = usePortfolioQuery();
 

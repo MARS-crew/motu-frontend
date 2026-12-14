@@ -25,6 +25,8 @@ export const toPortfolio = (portfolio: PortfolioItem): Portfolio => ({
     logoImageUrl: holding.logoImageUrl,
     valuation: holding.evaluationAmount,
     returnRate: holding.profitRate,
+    tradeAmount: holding.tradeAmount,
+    changeRate: holding.changeRate,
     volume: holding.volume,
     listingDate: holding.listingDate,
   })),
@@ -58,18 +60,14 @@ export const getAssetComposition = (cash: number, holdings: Holding[]): AssetCom
   return items.map((item, index) => ({ ...item, color: ASSET_COMPOSITION_COLORS[index] }));
 };
 
-export const sortHoldings = (holdings: Holding[], sort: HoldingSort) => {
-  const sorted = [...holdings];
-  switch (sort) {
-    case 'volume':
-      return sorted.sort((a, b) => b.volume - a.volume);
-    case 'recent':
-      return sorted.sort((a, b) => Date.parse(b.listingDate) - Date.parse(a.listingDate));
-    case 'rateDesc':
-      return sorted.sort((a, b) => b.returnRate - a.returnRate);
-    case 'rateAsc':
-      return sorted.sort((a, b) => a.returnRate - b.returnRate);
-    default:
-      return sorted.sort((a, b) => b.valuation - a.valuation);
-  }
+const HOLDING_COMPARATORS: Record<HoldingSort, (a: Holding, b: Holding) => number> = {
+  tradeAmount: (a, b) => b.tradeAmount - a.tradeAmount,
+  rateDesc: (a, b) => b.changeRate - a.changeRate,
+  rateAsc: (a, b) => a.changeRate - b.changeRate,
+  volume: (a, b) => b.volume - a.volume,
+  recent: (a, b) => Date.parse(b.listingDate) - Date.parse(a.listingDate),
 };
+
+// 당일 거래가 없으면 거래대금·거래량·등락률이 모두 0이라, 값이 같은 종목은 평가금액 많은순으로 보여줍니다.
+export const sortHoldings = (holdings: Holding[], sort: HoldingSort) =>
+  [...holdings].sort((a, b) => HOLDING_COMPARATORS[sort](a, b) || b.valuation - a.valuation);

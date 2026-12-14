@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CategoryChip } from '@/components/CategoryChip';
+import { ConnectionNotice } from '@/components/ConnectionNotice';
 import { TabHeader } from '@/components/TabHeader';
 import { MarketSortDropdown } from '@/components/market/MarketSortDropdown';
 import { ProductListItem } from '@/components/ProductListItem';
@@ -22,6 +23,7 @@ import { useWishlistMutation } from '@/queries/useWishlistMutation';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { MarketSort, Product } from '@/types/product';
 import { useHeaderScroll } from '@/hooks/useHeaderScroll';
+import { isConnectionError } from '@/utils/connectionError';
 import { isNearBottom } from '@/utils/scroll';
 
 // 이 높이 이상 내려가면 맨 위로 이동 버튼을 보여 줍니다.
@@ -38,9 +40,12 @@ export default function MarketScreen() {
   const { data: sectors = [] } = useSectorsQuery();
   // 서버가 카테고리·정렬을 적용한 순서를 그대로 보여줍니다.
   const {
-    data: products = [],
-    isPending,
+    data: products,
     isError,
+    error,
+    errorUpdateCount,
+    isFetching,
+    refetch,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
@@ -80,6 +85,21 @@ export default function MarketScreen() {
         onFavoritePress={handleFavoritePress}
       />
 
+      {/* 이미 받은 목록은 그대로 두고, 최신 시세가 아님을 알립니다. */}
+      {products && isError && (
+        <View className="px-6 pb-3">
+          <ConnectionNotice
+            message={
+              isConnectionError(error)
+                ? '네트워크 연결이 끊겨 이전 시세를 보여주고 있어요.'
+                : '최신 시세를 불러오지 못해 이전 시세를 보여주고 있어요.'
+            }
+            isRetrying={isFetching}
+            onRetry={() => void refetch()}
+          />
+        </View>
+      )}
+
       <View className="flex-1">
         <ScrollView
           ref={scrollRef}
@@ -118,12 +138,19 @@ export default function MarketScreen() {
           </View>
 
           <View className="px-6 pt-2">
-            {isPending ? (
-              <ActivityIndicator className="pt-20" />
-            ) : isError ? (
-              <Text className="pt-20 text-center font-pretendard-medium text-xs leading-4 text-motu-grey">
-                상품 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
-              </Text>
+            {!products ? (
+              // 자동으로 다시 시도하는 동안 안내가 깜빡이지 않도록, 한 번 실패한 뒤에는 로딩 대신 안내를 유지합니다.
+              errorUpdateCount === 0 ? (
+                <ActivityIndicator className="pt-20" />
+              ) : (
+                <View className="pt-20">
+                  <ConnectionNotice
+                    message="상품 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."
+                    isRetrying={isFetching}
+                    onRetry={() => void refetch()}
+                  />
+                </View>
+              )
             ) : products.length > 0 ? (
               <View className="gap-2">
                 {products.map((product, index) => (
