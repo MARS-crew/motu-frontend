@@ -56,12 +56,12 @@ const formatTimeLabel = (timestamp: number, period: ChartPeriod) => {
       return `${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
     case 'hour':
       return `${date.getHours()}시`;
+    // 여러 달이 섞여 보이므로 일만 쓰지 않고 월도 함께 표시합니다.
+    case 'day':
     case 'week':
       return `${date.getMonth() + 1}/${date.getDate()}`;
     case 'month':
       return `${date.getMonth() + 1}월`;
-    default:
-      return `${date.getDate()}일`;
   }
 };
 
