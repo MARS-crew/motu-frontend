@@ -59,6 +59,8 @@ export type ProductInfo = {
 export type ProductDetail = Product & {
   description: string;
   tradeStatus: TradeStatus;
+  // 거래 중지·종료 상품에만 있습니다.
+  statusNotice?: string;
   info: ProductInfo;
 };
 

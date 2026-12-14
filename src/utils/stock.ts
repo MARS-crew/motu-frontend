@@ -59,6 +59,12 @@ const toMetricLines = (metrics: StockMetrics) => {
   return lines;
 };
 
+// 거래가 재개된 상품에 이전 안내문이 남아 있어도 보여주지 않도록 거래 중지·종료일 때만 넘깁니다.
+const toStatusNotice = ({ tradeStatus, statusNotice }: StockDetail) =>
+  tradeStatus === 'PAUSED' || tradeStatus === 'CLOSED'
+    ? statusNotice?.trim() || undefined
+    : undefined;
+
 export const toProductDetail = (stock: StockDetail): ProductDetail => ({
   id: stock.stockId,
   name: stock.name,
@@ -69,6 +75,7 @@ export const toProductDetail = (stock: StockDetail): ProductDetail => ({
   isFavorite: stock.isWishlisted,
   description: stock.summary,
   tradeStatus: TRADE_STATUSES[stock.tradeStatus],
+  statusNotice: toStatusNotice(stock),
   info: {
     introduction: stock.description ?? undefined,
     operator: stock.operatorName,

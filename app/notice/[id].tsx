@@ -38,16 +38,22 @@ export default function NoticeDetailScreen() {
           contentContainerClassName="px-6 pb-10"
           showsVerticalScrollIndicator={false}
         >
-          {/* 칩은 높이를 고정하고 글자 위아래 여백(font padding)을 없애, 플랫폼과 관계없이 위아래 여백을 같게 맞춥니다. */}
+          {/* 칩은 높이를 고정하고 글자 위아래 여백(font padding)을 없애, 플랫폼과 관계없이 위아래 여백을 같게 맞춥니다. 높이가 고정이라 기기 글자 크기 설정은 따르지 않습니다. */}
           <View className="flex-row items-center gap-2">
             <View className="h-[22px] justify-center rounded-md bg-motu-grey-lighter/70 px-2">
-              <Text className="font-pretendard-medium text-[11px] leading-[16.5px] text-motu-grey text-no-font-padding text-vertical-center">
+              <Text
+                allowFontScaling={false}
+                className="font-pretendard-medium text-[11px] leading-[16.5px] text-motu-grey text-no-font-padding text-vertical-center"
+              >
                 {notice.category}
               </Text>
             </View>
             {notice.isImportant && (
               <View className="h-[22px] justify-center rounded-md bg-motu-red/10 px-2">
-                <Text className="font-pretendard-bold text-[11px] leading-[16.5px] text-motu-red text-no-font-padding text-vertical-center">
+                <Text
+                  allowFontScaling={false}
+                  className="font-pretendard-bold text-[11px] leading-[16.5px] text-motu-red text-no-font-padding text-vertical-center"
+                >
                   중요
                 </Text>
               </View>

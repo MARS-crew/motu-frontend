@@ -20,6 +20,7 @@ import { ProductDetailTabs } from '@/components/productDetail/ProductDetailTabs'
 import { ProductInfoTable } from '@/components/productDetail/ProductInfoTable';
 import { ProductSummary } from '@/components/productDetail/ProductSummary';
 import { RecentTradeList } from '@/components/productDetail/RecentTradeList';
+import { TradeStatusNotice } from '@/components/productDetail/TradeStatusNotice';
 import { TradeSummaryCard } from '@/components/productDetail/TradeSummaryCard';
 import { Toast } from '@/components/Toast';
 import { CHART_PERIOD_OPTIONS } from '@/constants/productDetailPreview';
@@ -177,9 +178,13 @@ export default function ProductDetailScreen() {
     });
   };
 
-  const handleOrderHistoryPress = () => {
+  // 방금 넣은 주문이 바로 보이도록, 전량 체결됐으면 체결주문 탭을, 아니면 미체결주문 탭을 엽니다.
+  const handleOrderHistoryPress = (isFilled: boolean) => {
     setOrderSide(null);
-    router.push('/transactions');
+    router.push({
+      pathname: '/transactions',
+      params: { orderTab: isFilled ? 'filled' : 'open' },
+    });
   };
 
   if (isLoading) {
@@ -276,6 +281,11 @@ export default function ProductDetailScreen() {
         scrollEventThrottle={16}
       >
         <ProductSummary product={product} />
+        {product.statusNotice && (
+          <View className="px-6 pt-4">
+            <TradeStatusNotice tradeStatus={product.tradeStatus} notice={product.statusNotice} />
+          </View>
+        )}
 
         <View className="pt-5">
           <ProductDetailTabs

@@ -10,6 +10,8 @@ export const getLatestNotice = async () => {
 type GetNoticesParams = {
   page: number;
   size: number;
+  // 비우면 전체 공지입니다.
+  stockId?: number;
 };
 
 export const getNotices = async (params: GetNoticesParams) => {

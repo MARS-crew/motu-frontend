@@ -13,6 +13,8 @@ export type OrderAmounts = {
 
 export type SubmittedOrder = OrderAmounts & {
   orderedAt: string;
+  // 주문하자마자 전량 체결됐는지입니다.
+  isFilled: boolean;
 };
 
 // 주문 가능 정보 API 응답입니다. (스웨거 GetOrderAvailableResDto 기준)

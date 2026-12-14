@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { cssInterop } from 'nativewind';
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -44,6 +44,7 @@ const EMPTY_STATE_CONTENT = {
 const PAGE_SIZE = 10;
 
 export default function TransactionsScreen() {
+  const { orderTab } = useLocalSearchParams<{ orderTab?: string }>();
   const { isScrolled, handleScroll } = useHeaderScroll();
   const [activeTab, setActiveTab] = useState<(typeof TABS)[number]>('거래내역');
   const [currentPage, setCurrentPage] = useState(1);
@@ -122,13 +123,22 @@ export default function TransactionsScreen() {
     setSortValue(value);
     setCurrentPage(1);
   };
-  const handleTabPress = (tab: (typeof TABS)[number]) => {
+  const handleTabPress = useCallback((tab: (typeof TABS)[number]) => {
     setActiveTab(tab);
     setCurrentPage(1);
     setDateRange(getInitialTradeHistoryRange());
     setSortValue('latest');
     setIsCalendarOpen(false);
-  };
+  }, []);
+
+  // 주문 완료 화면의 [주문 내역 보기]로 들어오면 방금 넣은 주문이 있는 탭을 엽니다.
+  useFocusEffect(
+    useCallback(() => {
+      if (orderTab !== 'open' && orderTab !== 'filled') return;
+      router.setParams({ orderTab: undefined });
+      handleTabPress(orderTab === 'open' ? '미체결주문' : '체결주문');
+    }, [orderTab, handleTabPress]),
+  );
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-motu-bg">
