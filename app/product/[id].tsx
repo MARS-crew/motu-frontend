@@ -178,9 +178,13 @@ export default function ProductDetailScreen() {
     });
   };
 
-  const handleOrderHistoryPress = () => {
+  // 방금 넣은 주문이 바로 보이도록, 전량 체결됐으면 체결주문 탭을, 아니면 미체결주문 탭을 엽니다.
+  const handleOrderHistoryPress = (isFilled: boolean) => {
     setOrderSide(null);
-    router.push('/transactions');
+    router.push({
+      pathname: '/transactions',
+      params: { orderTab: isFilled ? 'filled' : 'open' },
+    });
   };
 
   if (isLoading) {

@@ -43,7 +43,7 @@ type OrderSheetProps = {
   changeRate: number;
   availability: OrderAvailability;
   onClose: () => void;
-  onHistoryPress: () => void;
+  onHistoryPress: (isFilled: boolean) => void;
 };
 
 const BOTTOM_PADDING = 24;
@@ -119,7 +119,11 @@ export function OrderSheet({
         price: amounts.price,
         qty: amounts.quantity,
       });
-      setSubmittedOrder({ ...amounts, orderedAt: formatOrderedAt(new Date(order.createDate)) });
+      setSubmittedOrder({
+        ...amounts,
+        orderedAt: formatOrderedAt(new Date(order.createDate)),
+        isFilled: order.status === 'FILLED',
+      });
       setStep('complete');
     } catch (error) {
       if (getAuthError(error)?.code === 'TWO_FACTOR_REQUIRED') {
@@ -240,9 +244,13 @@ export function OrderSheet({
                 <Button title="취소" variant="secondary" onPress={onClose} />
               </>
             )}
-            {step === 'complete' && (
+            {step === 'complete' && submittedOrder && (
               <>
-                <Button title="주문 내역 보기" variant="secondary" onPress={onHistoryPress} />
+                <Button
+                  title="주문 내역 보기"
+                  variant="secondary"
+                  onPress={() => onHistoryPress(submittedOrder.isFilled)}
+                />
                 <Button title="확인" color={sideStyle.buttonColor} onPress={onClose} />
               </>
             )}
