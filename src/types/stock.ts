@@ -48,6 +48,8 @@ export type StockDetail = {
   metrics: StockMetrics;
   listingDate: string;
   tradeStatus: StockTradeStatus;
+  // 거래 중지·종료 안내문입니다. 없으면 null입니다.
+  statusNotice: string | null;
   currentPrice: number;
   changeAmount: number;
   changeRate: number;

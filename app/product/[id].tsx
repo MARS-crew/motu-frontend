@@ -20,6 +20,7 @@ import { ProductDetailTabs } from '@/components/productDetail/ProductDetailTabs'
 import { ProductInfoTable } from '@/components/productDetail/ProductInfoTable';
 import { ProductSummary } from '@/components/productDetail/ProductSummary';
 import { RecentTradeList } from '@/components/productDetail/RecentTradeList';
+import { TradeStatusNotice } from '@/components/productDetail/TradeStatusNotice';
 import { TradeSummaryCard } from '@/components/productDetail/TradeSummaryCard';
 import { Toast } from '@/components/Toast';
 import { CHART_PERIOD_OPTIONS } from '@/constants/productDetailPreview';
@@ -276,6 +277,11 @@ export default function ProductDetailScreen() {
         scrollEventThrottle={16}
       >
         <ProductSummary product={product} />
+        {product.statusNotice && (
+          <View className="px-6 pt-4">
+            <TradeStatusNotice tradeStatus={product.tradeStatus} notice={product.statusNotice} />
+          </View>
+        )}
 
         <View className="pt-5">
           <ProductDetailTabs
