@@ -1,11 +1,11 @@
 import themeColors from '@/constants/themeColors.json';
 import type { HoldingSort } from '@/types/portfolio';
 
-// '전체'는 기본 정렬인 평가금액 많은순입니다.
+// '전체'는 기본 정렬인 거래대금 많은순입니다. (화면설계서 USR-PF-01)
 export const HOLDING_SORT_OPTIONS: { label: string; value: HoldingSort }[] = [
-  { label: '전체', value: 'valuation' },
-  { label: '수익률 높은순', value: 'rateDesc' },
-  { label: '수익률 낮은순', value: 'rateAsc' },
+  { label: '전체', value: 'tradeAmount' },
+  { label: '등락률 높은순', value: 'rateDesc' },
+  { label: '등락률 낮은순', value: 'rateAsc' },
   { label: '거래량 많은순', value: 'volume' },
   { label: '최근 상장순', value: 'recent' },
 ];
