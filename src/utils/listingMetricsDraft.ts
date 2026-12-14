@@ -61,7 +61,7 @@ export function toListingMetricsDraftData(
   };
 }
 
-export function toListingMetricsForm(draft: ListingDraftDetail): ListingMetricsForm {
+export function toListingMetricsForm(draft: Pick<ListingDraftDetail, 'data'>): ListingMetricsForm {
   const data = draft.data;
   const displayNumber = (value: string | null | undefined) => {
     if (!value) return '';

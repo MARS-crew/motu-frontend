@@ -13,6 +13,8 @@ import {
   uploadListingImage,
   saveListingImageCollection,
 } from '@/apis/listingFile';
+import { SessionChangedError } from '@/apis/instance';
+import { tokenStorage } from '@/utils/tokenStorage';
 import { getSectors } from '@/apis/sector';
 import {
   listingImageSchema,
@@ -49,6 +51,10 @@ export function useSaveListingBasicDraftMutation({
   const mutation = useMutation({
     retry: false,
     mutationFn: async ({ id, values: input, validateStep }: SaveListingBasicDraftVariables) => {
+      const sessionId = tokenStorage.getSessionId();
+      const assertSession = () => {
+        if (sessionId !== tokenStorage.getSessionId()) throw new SessionChangedError();
+      };
       const values = {
         ...input,
         logo: input.logo ? { ...input.logo } : null,
@@ -85,6 +91,7 @@ export function useSaveListingBasicDraftMutation({
           getListingBasicInfoField(String(issue.path.at(-1))),
         );
       }
+      assertSession();
       let draftId = id;
       if (draftId === null) {
         if (hasUnknownCreation)
@@ -93,9 +100,11 @@ export function useSaveListingBasicDraftMutation({
           );
         try {
           const created = await createListingDraft();
+          assertSession();
           draftId = created.id;
           onCreated(created.id);
         } catch (error: unknown) {
+          if (error instanceof SessionChangedError) throw error;
           if (!isAxiosError(error) || !error.response) {
             setHasUnknownCreation(true);
             throw new ListingBasicInfoSaveError(
@@ -110,6 +119,7 @@ export function useSaveListingBasicDraftMutation({
         cover: ListingFileCollection | null;
       } = { logo: null, cover: null };
       for (const field of ['logo', 'coverImage'] as const) {
+        assertSession();
         let image = values[field];
         if (!image) continue;
         try {
@@ -118,6 +128,7 @@ export function useSaveListingBasicDraftMutation({
             const collection = await createListingImageCollection(
               field === 'logo' ? 'LOGO' : 'MAIN_IMAGE',
             );
+            assertSession();
             image = { ...image, collectionId: collection.id };
             onImageUploaded(field, image);
           }
@@ -125,6 +136,7 @@ export function useSaveListingBasicDraftMutation({
           if (!collectionId) throw new Error('이미지 작성 묶음을 확인하지 못했습니다.');
           if (!image.attachmentId && hadCollection) {
             const collection = await getListingImageCollection(collectionId);
+            assertSession();
             const completed = collection.attachments.find(
               (attachment) =>
                 attachment.kind === 'FILE' &&
@@ -140,16 +152,19 @@ export function useSaveListingBasicDraftMutation({
           }
           if (!image.attachmentId) {
             const attachment = await uploadListingImage(collectionId, image);
+            assertSession();
             image = { ...image, attachmentId: attachment.id };
             onImageUploaded(field, image);
           }
           if (!image.attachmentId) throw new Error('이미지 업로드 결과를 확인하지 못했습니다.');
+          assertSession();
           const selectedAttachmentId = image.attachmentId;
           const collection = await saveListingImageCollection(
             collectionId,
             image.attachmentId,
             validateStep,
           );
+          assertSession();
           if (
             !collection.attachments.some(
               (attachment) => attachment.id === selectedAttachmentId && attachment.saved,
@@ -159,6 +174,7 @@ export function useSaveListingBasicDraftMutation({
           collections[field === 'logo' ? 'logo' : 'cover'] = collection;
           values[field] = image;
         } catch (error: unknown) {
+          if (error instanceof SessionChangedError) throw error;
           const message = isAxiosError(error)
             ? getListingBasicInfoError(error).message
             : error instanceof Error
@@ -167,6 +183,7 @@ export function useSaveListingBasicDraftMutation({
           throw new ListingBasicInfoSaveError(message, field);
         }
       }
+      assertSession();
       const body = saveListingBasicDraftSchema.parse({
         currentStep: 1,
         data: toListingBasicDraftData(values, sectors),
@@ -174,10 +191,13 @@ export function useSaveListingBasicDraftMutation({
       const draft = validateStep
         ? await validateListingBasicStep(draftId, body)
         : await saveListingBasicDraft(draftId, body);
-      return { draft, values, ...collections };
+      assertSession();
+      return { draft, values, sessionId, ...collections };
     },
-    onSuccess: async ({ draft, logo, cover }) => {
+    onSuccess: async ({ draft, logo, cover, sessionId }) => {
+      if (sessionId !== tokenStorage.getSessionId()) throw new SessionChangedError();
       await queryClient.cancelQueries({ queryKey: listingBasicDraftKey(draft.id) });
+      if (sessionId !== tokenStorage.getSessionId()) throw new SessionChangedError();
       queryClient.setQueryData(listingBasicDraftKey(draft.id), { draft, logo, cover });
     },
     onSettled: () => {

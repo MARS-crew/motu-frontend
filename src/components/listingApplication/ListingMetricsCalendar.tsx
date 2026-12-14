@@ -44,7 +44,9 @@ export function ListingMetricsCalendar({
       setRange({ start: date, end: date });
       return;
     }
-    if (!isSelectingEnd || date < range.start) {
+    if (isSelectingEnd && (date < range.start || date > getMetricRangeLastDate(range.start)))
+      return;
+    if (!isSelectingEnd) {
       setRange({ start: date, end: '' });
       setIsSelectingEnd(true);
     } else {
@@ -118,7 +120,9 @@ export function ListingMetricsCalendar({
               const isEndpoint = date === range.start || date === range.end;
               const isInRange = isRange && !!range.end && date >= range.start && date <= range.end;
               const isDisabled =
-                isRange && isSelectingEnd && date > getMetricRangeLastDate(range.start);
+                isRange &&
+                isSelectingEnd &&
+                (date < range.start || date > getMetricRangeLastDate(range.start));
               const isRowStart = weekday === 0 || !week[weekday - 1] || date === range.start;
               const isRowEnd = weekday === 6 || !week[weekday + 1] || date === range.end;
               return (

@@ -95,3 +95,10 @@ export async function saveListingEvidenceStep(
   );
   return listingDraftDetailSchema.parse(data.data);
 }
+
+export async function deleteListingDraft(id: number) {
+  if (!Number.isSafeInteger(id) || id <= 0) throw new Error('올바른 신청서 번호가 아닙니다.');
+  const session = tokenStorage.getSessionId();
+  await api.delete(`/listing-applications/drafts/${id}`);
+  if (session !== tokenStorage.getSessionId()) throw new SessionChangedError();
+}

@@ -1,8 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { useForm, type FieldErrors } from 'react-hook-form';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useForm, useWatch, type FieldErrors } from 'react-hook-form';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
 import { FormMessage } from '@/components/FormMessage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -23,6 +31,7 @@ import { useSectorsQuery } from '@/queries/useSectorsQuery';
 import { toListingBasicForm } from '@/utils/listingBasicDraft';
 import { getListingBasicInfoError } from '@/utils/listingBasicInfoError';
 import { getApiErrorMessage } from '@/utils/apiError';
+import { getListingBasicInputKey, LISTING_AUTOSAVE_DELAY } from '@/utils/listingBasicAutosave';
 import { useHeaderScroll } from '@/hooks/useHeaderScroll';
 
 export default function ListingBasicInfoScreen() {
@@ -35,6 +44,10 @@ export default function ListingBasicInfoScreen() {
   );
   const hydratedId = useRef<number | null>(null);
   const requestLock = useRef(false);
+  const isFocused = useIsFocused();
+  const [isAutosaving, setIsAutosaving] = useState(false);
+  const lastAttemptedKey = useRef<string | null>(null);
+  const focusedField = useRef<keyof ListingBasicInfoForm | null>(null);
   const isMounted = useRef(true);
   useEffect(() => {
     isMounted.current = true;
@@ -61,6 +74,20 @@ export default function ListingBasicInfoScreen() {
     reValidateMode: 'onChange',
     shouldFocusError: false,
   });
+  useWatch({ control });
+  const inputKey = getListingBasicInputKey(getValues());
+  const scrollToFocusedField = useCallback(() => {
+    const field = focusedField.current;
+    if (field)
+      scrollRef.current?.scrollTo({
+        y: Math.max(0, formOffset.current + (fieldOffsets.current[field] ?? 0) - 16),
+        animated: true,
+      });
+  }, []);
+  useEffect(() => {
+    const listener = Keyboard.addListener('keyboardDidShow', scrollToFocusedField);
+    return () => listener.remove();
+  }, [scrollToFocusedField]);
   const saveMutation = useSaveListingBasicDraftMutation({
     onCreated: (id) => {
       hydratedId.current = id;
@@ -69,20 +96,23 @@ export default function ListingBasicInfoScreen() {
       router.setParams({ draftId: String(id) });
     },
     onImageUploaded: (field, image) => {
-      if (isMounted.current) setValue(field, image, { shouldDirty: true });
+      if (isMounted.current && getValues(field)?.uri === image.uri)
+        setValue(field, image, { shouldDirty: true });
     },
   });
   const draftQuery = useListingBasicDraftQuery(currentDraftId, saveMutation.isPending);
   const sectorsQuery = useSectorsQuery();
   const isLoadingDraft =
     currentDraftId !== null &&
+    !isAutosaving &&
     (!draftQuery.data || !sectorsQuery.data) &&
     !draftQuery.isError &&
     !sectorsQuery.isError;
   const hasLoadError =
     hasInvalidId || (currentDraftId !== null && (draftQuery.isError || sectorsQuery.isError));
-  const isBusy = saveMutation.isPending || isLoadingDraft;
-  const canSave = !isBusy && !hasLoadError && !saveMutation.hasUnknownCreation;
+  const isBusy = (saveMutation.isPending && !isAutosaving) || isLoadingDraft;
+  const canSave =
+    !saveMutation.isPending && !isLoadingDraft && !hasLoadError && !saveMutation.hasUnknownCreation;
   const savedAt = draftQuery.data?.draft.lastSavedAt
     ? new Date(draftQuery.data.draft.lastSavedAt).toLocaleTimeString('ko-KR', {
         hour: '2-digit',
@@ -111,19 +141,28 @@ export default function ListingBasicInfoScreen() {
     if (router.canGoBack()) router.back();
     else router.replace('/listing-application');
   };
-  const persist = async (values: ListingBasicInfoForm, validateStep: boolean) => {
+  const persist = async (
+    values: ListingBasicInfoForm,
+    validateStep: boolean,
+    intent: 'auto' | 'save' | 'next',
+  ) => {
     if (!canSave || picker.isPicking || requestLock.current) return;
     requestLock.current = true;
+    lastAttemptedKey.current = getListingBasicInputKey(values);
+    setIsAutosaving(intent === 'auto');
     clearErrors();
     try {
       const result = await saveMutation.mutateAsync({ id: currentDraftId, values, validateStep });
       if (!isMounted.current) return;
-      reset(result.values);
+      // 자동 저장 중 새로 입력한 값을 이전 요청의 응답으로 덮어쓰지 않습니다.
+      if (getListingBasicInputKey(getValues()) === getListingBasicInputKey(result.values))
+        reset(result.values);
       if (validateStep)
         router.push({
           pathname: '/listing-application/trading-info',
           params: { draftId: String(result.draft.id) },
         });
+      else if (intent === 'save') router.dismissTo('/listing-application');
     } catch (error: unknown) {
       if (!isMounted.current) return;
       const failure = getListingBasicInfoError(error);
@@ -132,10 +171,29 @@ export default function ListingBasicInfoScreen() {
       setError('root.server', { type: 'server', message: failure.message });
     } finally {
       requestLock.current = false;
+      if (isMounted.current) setIsAutosaving(false);
     }
   };
+  const autosave = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    autosave.current = () => {
+      void persist(getValues(), false, 'auto');
+    };
+  });
+  useEffect(() => {
+    if (
+      !isFocused ||
+      !isDirty ||
+      !canSave ||
+      picker.isPicking ||
+      inputKey === lastAttemptedKey.current
+    )
+      return;
+    const timer = setTimeout(() => autosave.current(), LISTING_AUTOSAVE_DELAY);
+    return () => clearTimeout(timer);
+  }, [isFocused, isDirty, canSave, picker.isPicking, inputKey]);
   const handleSave = () => {
-    void persist(getValues(), false);
+    void persist(getValues(), false, 'save');
   };
   const loadErrorMessage = hasInvalidId
     ? '올바른 신청서 번호가 아닙니다. 목록에서 다시 열어 주세요.'
@@ -157,14 +215,14 @@ export default function ListingBasicInfoScreen() {
   const handleNext = () => {
     if (!canSave || picker.isPicking) return;
     clearErrors('root');
-    void handleSubmit((values) => persist(values, true), handleInvalid)();
+    void handleSubmit((values) => persist(values, true, 'next'), handleInvalid)();
   };
 
   return (
     <SafeAreaView className="flex-1 bg-motu-bg">
       <KeyboardAvoidingView
         className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ListingFormHeader
           isScrolled={isScrolled}
@@ -179,6 +237,7 @@ export default function ListingBasicInfoScreen() {
           className="flex-1"
           contentContainerClassName="gap-6 px-6 pb-7 pt-3"
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
           <ListingFormStepper step={1} />
@@ -205,6 +264,10 @@ export default function ListingBasicInfoScreen() {
               isSaving={isBusy || hasLoadError}
               onFieldLayout={(field, offset) => {
                 fieldOffsets.current[field] = offset;
+              }}
+              onFieldFocus={(field) => {
+                focusedField.current = field;
+                requestAnimationFrame(scrollToFocusedField);
               }}
               onImagePress={picker.handleOpen}
             />

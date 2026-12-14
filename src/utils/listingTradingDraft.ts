@@ -25,7 +25,9 @@ export function toListingTradingDraftData(values: ListingTradingInfoForm): Listi
   };
 }
 
-export function toListingTradingForm(draft: ListingDraftDetail): ListingTradingInfoForm {
+export function toListingTradingForm(
+  draft: Pick<ListingDraftDetail, 'data'>,
+): ListingTradingInfoForm {
   const data = draft.data;
   let tradingStartAt = data.desiredListingDate ?? '';
   // ISO 응답을 기기 시간대와 관계없이 KST 화면 형식으로 복원합니다.
