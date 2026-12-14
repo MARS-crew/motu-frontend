@@ -53,7 +53,14 @@ const DETAIL_TABS: { label: string; value: DetailTab }[] = [
 
 export default function ProductDetailScreen() {
   const { id, securityResume } = useLocalSearchParams<{ id: string; securityResume?: string }>();
-  const { data: product, isLoading, isFetching, error, refetch } = useStockDetailQuery(Number(id));
+  const {
+    data: product,
+    isLoading,
+    isFetching,
+    error,
+    errorUpdateCount,
+    refetch,
+  } = useStockDetailQuery(Number(id));
   const { mutate: toggleWishlist } = useWishlistMutation();
 
   const [selectedTab, setSelectedTab] = useState<DetailTab>('chart');
@@ -187,7 +194,8 @@ export default function ProductDetailScreen() {
     });
   };
 
-  if (isLoading) {
+  // 한 번 실패한 뒤 자동으로 다시 시도하는 동안에는 로딩으로 바꾸지 않고 안내를 유지합니다.
+  if (isLoading && errorUpdateCount === 0) {
     return (
       <SafeAreaView className="flex-1 bg-motu-bg">
         <ProductDetailHeader
@@ -202,8 +210,9 @@ export default function ProductDetailScreen() {
   }
 
   if (!product) {
-    // 404는 없는 상품이고, 그 밖의 오류는 다시 시도하도록 안내합니다.
-    const isNotFound = !error || (isAxiosError(error) && error.response?.status === 404);
+    // 404는 없는 상품이고, 그 밖의 오류는 다시 시도하도록 안내합니다. (다시 시도하는 동안에는 error가 비어 있습니다)
+    const isNotFound =
+      (!error && !isFetching) || (isAxiosError(error) && error.response?.status === 404);
 
     return (
       <SafeAreaView className="flex-1 bg-motu-bg">

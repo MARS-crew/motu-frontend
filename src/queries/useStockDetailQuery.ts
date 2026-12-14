@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { getStockDetail } from '@/apis/stock';
+import { getConnectionRetryInterval } from '@/utils/connectionError';
 import { toProductDetail } from '@/utils/stock';
 
 export const useStockDetailQuery = (stockId: number) => {
@@ -16,5 +17,6 @@ export const useStockDetailQuery = (stockId: number) => {
     },
     select: toProductDetail,
     enabled: Number.isInteger(stockId),
+    refetchInterval: getConnectionRetryInterval,
   });
 };
