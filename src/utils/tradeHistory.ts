@@ -21,7 +21,7 @@ export function toTradeHistoryParams(
     to: range.end,
     page,
     size,
-    sort: sort === 'amount' ? 'AMOUNT' : 'LATEST',
+    sort: sort === 'amount' ? 'AMOUNT' : sort === 'stockName' ? 'STOCK_NAME' : 'LATEST',
   };
 }
 export function toTradeHistoryRow(item: TradeHistoryItem) {
@@ -30,6 +30,7 @@ export function toTradeHistoryRow(item: TradeHistoryItem) {
   return {
     id: String(item.tradeId),
     tradedAt: kst.slice(0, 16),
+    stockId: item.stockId,
     productName: item.stockName,
     side: item.side === 'BUY' ? ('buy' as const) : ('sell' as const),
     amount: item.amount,
@@ -41,6 +42,7 @@ export function toFilledOrderRow(item: FilledOrderItem) {
   return {
     id: String(item.orderId),
     tradedAt: kst.slice(0, 16),
+    stockId: item.stockId,
     productName: item.stockName,
     side: item.side === 'BUY' ? ('buy' as const) : ('sell' as const),
     orderPrice: item.orderPrice,
