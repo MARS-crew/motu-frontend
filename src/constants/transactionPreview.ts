@@ -25,4 +25,10 @@ export const TRANSACTION_PREVIEW: TransactionPreview[] = [
 export const TRANSACTION_SORT_OPTIONS = [
   { label: '최신순', value: 'latest' },
   { label: '금액순', value: 'amount' },
+  { label: '상품별', value: 'stockName' },
 ];
+
+// 미체결 조회 API는 상품명 정렬을 지원하지 않습니다.
+export const OPEN_ORDER_SORT_OPTIONS = TRANSACTION_SORT_OPTIONS.filter(
+  (option) => option.value !== 'stockName',
+);

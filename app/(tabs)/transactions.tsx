@@ -9,7 +9,7 @@ import { Pagination } from '@/components/Pagination';
 import { SortDropdown } from '@/components/SortDropdown';
 import { CancelOrderModal } from '@/components/transactions/CancelOrderModal';
 import { TransactionDatePicker } from '@/components/transactions/TransactionDatePicker';
-import { TRANSACTION_SORT_OPTIONS } from '@/constants/transactionPreview';
+import { OPEN_ORDER_SORT_OPTIONS, TRANSACTION_SORT_OPTIONS } from '@/constants/transactionPreview';
 import { useCancelOrderMutation } from '@/queries/useCancelOrderMutation';
 import { useTradeHistoriesQuery } from '@/queries/useTradeHistoriesQuery';
 import {
@@ -56,6 +56,8 @@ export default function TransactionsScreen() {
   const cancelMutation = useCancelOrderMutation();
   const isCancellingRef = useRef(false);
   const isPendingTab = activeTab === '미체결주문';
+  const handleProductPress = (stockId: number) =>
+    router.push({ pathname: '/product/[id]', params: { id: String(stockId) } });
   const handleCloseCancelModal = () => {
     if (isCancellingRef.current) return;
     setSelectedOrder(null);
@@ -228,7 +230,7 @@ export default function TransactionsScreen() {
               />
             </Pressable>
             <SortDropdown
-              options={TRANSACTION_SORT_OPTIONS}
+              options={isPendingTab ? OPEN_ORDER_SORT_OPTIONS : TRANSACTION_SORT_OPTIONS}
               value={sortValue}
               onValueChange={handleSortChange}
             />
@@ -389,12 +391,20 @@ export default function TransactionsScreen() {
                       <Text className="w-[22%] font-pretendard text-[10px] text-motu-grey">
                         {item.tradedAt.slice(5, 10).replace('-', '.')} {item.tradedAt.slice(11)}
                       </Text>
-                      <Text
-                        numberOfLines={1}
-                        className="w-[19%] pr-1 font-pretendard-semibold text-xs text-motu-black"
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${item.productName} 상품 상세 보기`}
+                        onPress={() => handleProductPress(item.stockId)}
+                        hitSlop={8}
+                        className="w-[19%] justify-center pr-1 active:opacity-60"
                       >
-                        {item.productName}
-                      </Text>
+                        <Text
+                          numberOfLines={1}
+                          className="font-pretendard-semibold text-xs text-motu-black"
+                        >
+                          {item.productName}
+                        </Text>
+                      </Pressable>
                       <Text
                         className={`w-[9%] text-center font-pretendard-bold text-[10px] ${item.side === 'buy' ? 'text-motu-red' : 'text-motu-blue'}`}
                       >
@@ -438,12 +448,20 @@ export default function TransactionsScreen() {
                       <Text className="w-[28%] font-pretendard text-[11px] text-motu-grey">
                         {item.tradedAt.slice(5, 10).replace('-', '.')} {item.tradedAt.slice(11)}
                       </Text>
-                      <Text
-                        numberOfLines={1}
-                        className="w-[28%] pr-2 font-pretendard-semibold text-xs text-motu-black"
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${item.productName} 상품 상세 보기`}
+                        onPress={() => handleProductPress(item.stockId)}
+                        hitSlop={8}
+                        className="w-[28%] justify-center pr-2 active:opacity-60"
                       >
-                        {item.productName}
-                      </Text>
+                        <Text
+                          numberOfLines={1}
+                          className="font-pretendard-semibold text-xs text-motu-black"
+                        >
+                          {item.productName}
+                        </Text>
+                      </Pressable>
                       <Text
                         className={`w-[14%] text-center font-pretendard-bold text-[11px] ${item.side === 'buy' ? 'text-motu-red' : 'text-motu-blue'}`}
                       >
