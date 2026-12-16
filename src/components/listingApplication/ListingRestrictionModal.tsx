@@ -12,6 +12,7 @@ type ListingRestrictionModalProps = {
   label?: string;
   onClose: () => void;
   onDetailsPress: () => void;
+  onInquiryPress: () => void;
 };
 
 export function ListingRestrictionModal({
@@ -19,6 +20,7 @@ export function ListingRestrictionModal({
   label = LISTING_RESTRICTION_LABEL,
   onClose,
   onDetailsPress,
+  onInquiryPress,
 }: ListingRestrictionModalProps) {
   return (
     <Modal
@@ -70,7 +72,7 @@ export function ListingRestrictionModal({
             </View>
             <View className="mt-5 w-full flex-row gap-2">
               <View className="flex-1">
-                <Button title="문의하기" variant="secondary" size="md" />
+                <Button title="문의하기" variant="secondary" size="md" onPress={onInquiryPress} />
               </View>
               <View className="flex-1">
                 <Button title="상세보기" color="red" size="md" onPress={onDetailsPress} />
