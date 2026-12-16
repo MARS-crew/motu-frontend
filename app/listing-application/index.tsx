@@ -14,7 +14,6 @@ import { ListingRestrictionModal } from '@/components/listingApplication/Listing
 import { useListingDraftsQuery } from '@/queries/useListingDraftsQuery';
 import { toListingDraftSummaryItem } from '@/utils/listingDraft';
 import { getListingDraftRoute } from '@/utils/listingApplication';
-import { useTwoFactorGate } from '@/hooks/useTwoFactorGate';
 import { useListingAccess } from '@/hooks/useListingAccess';
 import { ListingCriteriaModal } from '@/components/listingApplication/ListingCriteriaModal';
 import { LISTING_APPLICATION_STEPS } from '@/constants/listingApplicationPreview';
@@ -27,12 +26,12 @@ cssInterop(Image, { className: 'style' });
 
 export default function ListingApplicationEntryScreen() {
   const access = useListingAccess();
-  const security = useTwoFactorGate();
   const isFocused = useIsFocused();
   const draftsQuery = useListingDraftsQuery(2);
   const summary = draftsQuery.isSuccess ? draftsQuery.data : undefined;
   const draftItems = summary?.items.map(toListingDraftSummaryItem) ?? [];
-  const canCreate = Boolean(summary?.canCreate) && !draftsQuery.isFetching;
+  // 한도에 도달한 경우에만 막고, 비로그인·조회 중에는 신청 시작 시 접근 권한을 다시 확인합니다.
+  const canCreate = summary?.canCreate !== false;
   // 임시저장은 계정당 최대 개수까지만 만들 수 있습니다(마지막 저장 후 90일이 지나면 만료).
   const hasReachedDraftLimit = Boolean(summary && summary.totalCount >= summary.maxCount);
   const [dismissedRestrictionKey, setDismissedRestrictionKey] = useState<string | null>(null);
@@ -56,20 +55,8 @@ export default function ListingApplicationEntryScreen() {
       if (result === 'restricted') setDismissedRestrictionKey(null);
       if (result === 'login')
         router.push({ pathname: '/login', params: { returnTo: '/listing-application' } });
-      if (result === 'allowed') {
-        try {
-          if (
-            await security.requireVerification({
-              kind: 'listing',
-              pathname: '/listing-application/basic-info',
-              origin: '/listing-application',
-            })
-          )
-            router.push('/listing-application/basic-info');
-        } catch {
-          /* 상태 조회 실패 시 진입하지 않습니다. */
-        }
-      }
+      // 2차 보안은 서버가 요구하는 최종 제출 시점에만 확인합니다.
+      if (result === 'allowed') router.push('/listing-application/basic-info');
     })();
   };
   const handleCloseRestriction = () => setDismissedRestrictionKey(access.restrictionKey);
@@ -93,22 +80,6 @@ export default function ListingApplicationEntryScreen() {
     if (result === 'login')
       router.push({ pathname: '/login', params: { returnTo: '/listing-application' } });
     if (result !== 'allowed') return;
-    const pathname = getListingDraftRoute(
-      summary?.items.find((draft) => String(draft.id) === draftId)?.currentStep,
-    );
-    try {
-      if (
-        !(await security.requireVerification({
-          kind: 'listing',
-          pathname,
-          draftId,
-          origin: '/listing-application',
-        }))
-      )
-        return;
-    } catch {
-      return;
-    }
     router.push({
       pathname: getListingDraftRoute(
         summary?.items.find((draft) => String(draft.id) === draftId)?.currentStep,
@@ -130,8 +101,7 @@ export default function ListingApplicationEntryScreen() {
     handleStart();
   };
   const hasCriteriaError = hasCriteriaInteracted && !hasConfirmedCriteria;
-  const isStartDisabled =
-    !hasConfirmedCriteria || !canCreate || access.isChecking || security.isChecking;
+  const isStartDisabled = !hasConfirmedCriteria || !canCreate || access.isChecking;
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-motu-bg">
       <LoginHeader title="상장 신청" onBack={handleBack} />
@@ -249,7 +219,7 @@ export default function ListingApplicationEntryScreen() {
                     key={draft.id}
                     accessibilityRole="button"
                     accessibilityLabel={`${draft.name} 이어서 작성`}
-                    disabled={security.isChecking}
+                    disabled={access.isChecking}
                     onPress={() => void handleContinue(draft.id)}
                     className={`flex-row items-center gap-[8px] py-[10px] active:opacity-60 ${index > 0 ? 'border-t border-motu-grey-lighter' : ''}`}
                   >
@@ -289,7 +259,7 @@ export default function ListingApplicationEntryScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ disabled: !canCreate }}
-                disabled={!canCreate || access.isChecking || security.isChecking}
+                disabled={!canCreate || access.isChecking}
                 onPress={handleNewApplication}
                 className="h-11 flex-1 items-center justify-center rounded-xl bg-motu-grey-lighter active:opacity-60"
               >
