@@ -49,6 +49,15 @@ export default function ListingRestrictionScreen() {
       <View className="px-6 pb-7 pt-4">
         <Pressable
           accessibilityRole="button"
+          onPress={() =>
+            router.push({
+              pathname: '/account-inquiry',
+              params: {
+                type:
+                  access.restriction?.label === '계정 잠금' ? 'LOGIN_FAILED_LOCKED' : 'SUSPENDED',
+              },
+            })
+          }
           className="min-h-[52px] items-center justify-center rounded-xl bg-motu-grey-chip py-4"
         >
           <Text className="font-pretendard-bold text-[15px] text-motu-black">문의하기</Text>

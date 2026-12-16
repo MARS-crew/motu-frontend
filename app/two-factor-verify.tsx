@@ -113,7 +113,14 @@ export default function TwoFactorVerifyScreen() {
       requestLock.current = true;
       try {
         await confirm.mutateAsync(body);
-        router.dismissTo(intent ? getTwoFactorReturnRoute(intent, false) : '/two-factor-security');
+        router.dismissTo(
+          intent
+            ? getTwoFactorReturnRoute(
+                intent,
+                intent.kind === 'listing' && intent.resumeSubmission === true,
+              )
+            : '/two-factor-security',
+        );
       } catch {
         /* 서버가 제공한 오류만 표시합니다. */
       } finally {

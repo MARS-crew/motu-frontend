@@ -1,3 +1,4 @@
+import { useFormKeyboard } from '@/hooks/useFormKeyboard';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef } from 'react';
@@ -37,6 +38,7 @@ export default function ListingTradingInfoScreen() {
     };
   }, []);
   const scrollRef = useRef<ScrollView>(null);
+  const keyboard = useFormKeyboard(scrollRef);
   const formOffset = useRef(0);
   const fieldOffsets = useRef<Partial<Record<keyof ListingTradingInfoForm, number>>>({});
   const {
@@ -143,7 +145,7 @@ export default function ListingTradingInfoScreen() {
     <SafeAreaView className="flex-1 bg-motu-bg">
       <KeyboardAvoidingView
         className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ListingFormHeader
           isScrolled={isScrolled}
@@ -152,7 +154,12 @@ export default function ListingTradingInfoScreen() {
           onBack={handleBack}
         />
         <ScrollView
-          onScroll={handleScroll}
+          onScroll={(event) => {
+            keyboard.handleScroll(event);
+            handleScroll(event);
+          }}
+          onLayout={keyboard.scrollToInput}
+          onContentSizeChange={keyboard.scrollToInput}
           scrollEventThrottle={16}
           ref={scrollRef}
           className="flex-1"
@@ -179,6 +186,7 @@ export default function ListingTradingInfoScreen() {
             }}
           >
             <ListingTradingInfoFields
+              onFieldFocus={keyboard.scrollToInput}
               control={control}
               errors={errors}
               isSaving={isBusy || hasLoadError}
@@ -224,6 +232,7 @@ export default function ListingTradingInfoScreen() {
               </View>
             </View>
           </View>
+          {keyboard.keyboardHeight > 0 && <View style={{ height: keyboard.keyboardHeight }} />}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

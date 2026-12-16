@@ -25,6 +25,7 @@ export function toListingDraftListItem(draft: ListingDraftSummary): ListingAppli
     name: draft.serviceName?.trim() || '제목 없는 신청서',
     status: 'draft',
     savedDate: formatListingDate(new Date(draft.lastSavedAt)),
+    lastSavedAt: draft.lastSavedAt,
     step: getListingDraftStep(draft.currentStep),
   };
 }

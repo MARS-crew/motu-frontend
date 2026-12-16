@@ -1,3 +1,4 @@
+import { useFormKeyboard } from '@/hooks/useFormKeyboard';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -23,9 +24,12 @@ import {
 import { useListingDraftStore } from '@/stores/useListingDraftStore';
 import { createEvidenceId } from '@/utils/listingEvidence';
 import { useListingApplicationDetailQuery } from '@/queries/useListingApplicationDetailQuery';
-import { toListingRevisionEvidence } from '@/utils/listingRevision';
+import {
+  toListingRevisionEvidence,
+  getListingEvidenceDescription,
+  getListingRevisionError,
+} from '@/utils/listingRevision';
 import { useSaveListingEvidenceMutation } from '@/queries/useSaveListingEvidenceMutation';
-import { getAuthError } from '@/utils/authError';
 import { useHeaderScroll } from '@/hooks/useHeaderScroll';
 
 export default function ListingEvidenceScreen() {
@@ -42,6 +46,7 @@ export default function ListingEvidenceScreen() {
   const [selectedItem, setSelectedItem] = useState<EvidenceItem | null>(null);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const scrollRef = useRef<ScrollView>(null);
+  const keyboard = useFormKeyboard(scrollRef);
   const formOffset = useRef(0);
   const descriptionOffset = useRef(0);
   const {
@@ -68,7 +73,12 @@ export default function ListingEvidenceScreen() {
   useEffect(() => {
     if (hydrated.current || !remote.data || isDirty || initialDraft?.evidenceValues) return;
     hydrated.current = true;
-    reset(toListingRevisionEvidence(remote.data.attachments.evidence));
+    reset(
+      toListingRevisionEvidence(
+        remote.data.attachments.evidence,
+        getListingEvidenceDescription(remote.data.data),
+      ),
+    );
   }, [remote.data, isDirty, initialDraft, reset]);
   const values = useWatch({ control });
   const canProceed = listingEvidenceSchema.safeParse(values).success;
@@ -135,7 +145,7 @@ export default function ListingEvidenceScreen() {
         try {
           await saveMutation.mutateAsync(values);
         } catch (error) {
-          setAttachmentError(getAuthError(error)?.message ?? null);
+          setAttachmentError(getListingRevisionError(error));
           return;
         }
         saveEvidenceDraft(currentDraftId, values);
@@ -154,7 +164,7 @@ export default function ListingEvidenceScreen() {
     <SafeAreaView className="flex-1 bg-motu-bg">
       <KeyboardAvoidingView
         className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ListingFormHeader
           isScrolled={isScrolled}
@@ -163,7 +173,12 @@ export default function ListingEvidenceScreen() {
           onBack={handlePrevious}
         />
         <ScrollView
-          onScroll={handleScroll}
+          onScroll={(event) => {
+            keyboard.handleScroll(event);
+            handleScroll(event);
+          }}
+          onLayout={keyboard.scrollToInput}
+          onContentSizeChange={keyboard.scrollToInput}
           scrollEventThrottle={16}
           ref={scrollRef}
           className="flex-1"
@@ -190,6 +205,7 @@ export default function ListingEvidenceScreen() {
             }}
           >
             <ListingEvidenceFields
+              onFieldFocus={keyboard.scrollToInput}
               control={control}
               errors={errors}
               attachmentError={attachmentError}
@@ -236,16 +252,12 @@ export default function ListingEvidenceScreen() {
                 <Button
                   title="다음"
                   onPress={handleNext}
-                  disabled={
-                    !canProceed ||
-                    !values.items?.length ||
-                    picker.isPicking ||
-                    saveMutation.isPending
-                  }
+                  disabled={!canProceed || picker.isPicking || saveMutation.isPending}
                 />
               </View>
             </View>
           </View>
+          {keyboard.keyboardHeight > 0 && <View style={{ height: keyboard.keyboardHeight }} />}
         </ScrollView>
       </KeyboardAvoidingView>
       <ListingEvidenceModal

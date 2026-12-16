@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LoginHeader } from '@/components/login/LoginHeader';
+import { useFormKeyboard } from '@/hooks/useFormKeyboard';
 
 type AuthFlowLayoutProps = {
   title: string;
@@ -12,6 +13,8 @@ type AuthFlowLayoutProps = {
 };
 
 export function AuthFlowLayout({ title, onBack, children, isSummary }: AuthFlowLayoutProps) {
+  const scrollRef = useRef<ScrollView>(null);
+  const keyboard = useFormKeyboard(scrollRef);
   return (
     <SafeAreaView className="flex-1 bg-motu-bg">
       <KeyboardAvoidingView
@@ -28,11 +31,17 @@ export function AuthFlowLayout({ title, onBack, children, isSummary }: AuthFlowL
           </View>
         )}
         <ScrollView
+          ref={scrollRef}
+          onScroll={keyboard.handleScroll}
+          scrollEventThrottle={16}
+          onLayout={keyboard.scrollToInput}
+          onContentSizeChange={keyboard.scrollToInput}
           className="flex-1"
           contentContainerClassName={`grow px-[24px] pt-[12px] ${isSummary ? 'gap-[20px] pb-[28px]' : 'gap-[24px] pb-[32px]'}`}
           keyboardShouldPersistTaps="handled"
         >
           {children}
+          {keyboard.keyboardHeight > 0 && <View style={{ height: keyboard.keyboardHeight }} />}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

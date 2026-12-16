@@ -7,7 +7,7 @@ import { FormMessage } from '@/components/FormMessage';
 import { ListingDatePicker } from '@/components/listingApplication/ListingDatePicker';
 import { ListingMonthPicker } from '@/components/listingApplication/ListingMonthPicker';
 import { ListingTimePicker } from '@/components/listingApplication/ListingTimePicker';
-import { listingTradingInfoSchema } from '@/schemas/listingTradingInfoSchema';
+import { parseTradingStartAt } from '@/schemas/listingTradingInfoSchema';
 
 cssInterop(Image, { className: 'style' });
 
@@ -33,7 +33,7 @@ export function ListingDateTimeField({
   const [todayKey, setTodayKey] = useState(() =>
     new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10),
   );
-  const hasDate = listingTradingInfoSchema.shape.tradingStartAt.safeParse(value).success;
+  const hasDate = parseTradingStartAt(value) !== null;
   const date = hasDate ? value.slice(0, 10).replaceAll('.', '-') : todayKey;
   const time = /^\d{2}:\d{2}$/.test(value.slice(11)) ? value.slice(11) : '09:00';
   const [mode, setMode] = useState<'date' | 'month' | 'time'>('date');
@@ -108,7 +108,7 @@ export function ListingDateTimeField({
           }}
         />
       )}
-      <FormMessage message={errorMessage} />
+      <FormMessage hasDesignMessagesOnly={false} message={errorMessage} />
     </View>
   );
 }

@@ -88,7 +88,7 @@ export function ListingFileField({
           </Text>
         </Pressable>
       </View>
-      <FormMessage message={errorMessage} size="double" />
+      <FormMessage hasDesignMessagesOnly={false} message={errorMessage} size="double" />
       {isRequired && (
         <Text className="font-pretendard-medium text-xs leading-4 text-motu-text-tertiary">
           JPG·JPEG·PNG / 10MB 이하

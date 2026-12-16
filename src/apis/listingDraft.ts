@@ -82,7 +82,7 @@ export const validateListingMetricsStep = async (id: number, body: SaveListingMe
 
 export async function saveListingEvidenceStep(
   id: number,
-  collectionId: string,
+  collectionId: string | null,
   description: string,
 ) {
   const session = tokenStorage.getSessionId();

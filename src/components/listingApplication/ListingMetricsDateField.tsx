@@ -115,7 +115,11 @@ export function ListingMetricsDateField({
           contentFit="contain"
         />
       </Pressable>
-      <FormMessage message={errorMessage} size={isRange ? 'double' : 'single'} />
+      <FormMessage
+        hasDesignMessagesOnly={false}
+        message={errorMessage}
+        size={isRange ? 'double' : 'single'}
+      />
       {isOpen && (
         <Modal
           transparent
