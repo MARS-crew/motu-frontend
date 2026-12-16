@@ -16,6 +16,7 @@ type ListingMetricsFieldsProps = {
   savedTransactionBasis?: string | null;
   savedTransactionPeriod?: ListingMetricDateRange;
   onHelpPress: (type: 'terms' | 'criteria') => void;
+  onFieldFocus?: () => void;
   onFieldLayout: (field: keyof ListingMetricsForm, offset: number) => void;
   onPopoverChange: (isOpen: boolean) => void;
 };
@@ -31,6 +32,7 @@ export function ListingMetricsFields({
   savedTransactionPeriod,
   onHelpPress,
   onFieldLayout,
+  onFieldFocus,
   onPopoverChange,
 }: ListingMetricsFieldsProps) {
   const [openField, setOpenField] = useState<MetricsPopoverField | null>(null);
@@ -60,7 +62,10 @@ export function ListingMetricsFields({
             isCurrency={name === 'annualRevenue' || name === 'transactionAmount'}
             onChange={field.onChange}
             onBlur={field.onBlur}
-            onFocus={handleClose}
+            onFocus={() => {
+              handleClose();
+              onFieldFocus?.();
+            }}
             errorMessage={errors[name]?.message}
             onHelpPress={
               helpType
@@ -82,7 +87,7 @@ export function ListingMetricsFields({
         name={name}
         render={({ field }) => (
           <TextField
-            hasDesignMessagesOnly
+            hasDesignMessagesOnly={false}
             label="출처명"
             accessibilityLabel={name === 'revenueSource' ? '매출 출처명' : '거래액 출처명'}
             placeholder="입력해 주세요."
@@ -90,7 +95,10 @@ export function ListingMetricsFields({
             onChangeText={field.onChange}
             onBlur={field.onBlur}
             inputRef={field.ref}
-            onFocus={handleClose}
+            onFocus={() => {
+              handleClose();
+              onFieldFocus?.();
+            }}
             editable={!isSaving}
             errorMessage={errors[name]?.message}
             hasBaselineOffset={false}

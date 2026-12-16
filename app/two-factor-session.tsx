@@ -236,7 +236,12 @@ function TwoFactorSessionContent({
               등록 번호를 사용할 수 없나요?{'  '}
               <Text
                 accessibilityRole="link"
-                onPress={() => router.push('/account-inquiry')}
+                onPress={() =>
+                  router.push({
+                    pathname: '/account-inquiry',
+                    params: { type: 'PHONE_UNAVAILABLE' },
+                  })
+                }
                 className="text-motu-text-primary underline"
               >
                 문의하기

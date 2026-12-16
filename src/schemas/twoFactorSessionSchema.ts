@@ -18,6 +18,7 @@ export const twoFactorIntentSchema = z.discriminatedUnion('kind', [
   }),
   z.object({
     kind: z.literal('listing'),
+    resumeSubmission: z.literal(true).optional(),
     pathname: z.enum([
       '/listing-application',
       '/listing-application/basic-info',

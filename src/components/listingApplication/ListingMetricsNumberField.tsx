@@ -36,7 +36,7 @@ export function ListingMetricsNumberField({
   };
   return (
     <TextField
-      hasDesignMessagesOnly
+      hasDesignMessagesOnly={false}
       label={label}
       accessibilityLabel={label}
       value={value && isCurrency && !isFocused ? `${value} ₩` : value}

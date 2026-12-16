@@ -34,11 +34,14 @@ export default function ListingApplicationEntryScreen() {
   const summary = draftsQuery.isSuccess ? draftsQuery.data : undefined;
   const draftItems = summary?.items.map(toListingDraftSummaryItem) ?? [];
   const canCreate = Boolean(summary?.canCreate) && !draftsQuery.isFetching;
+  // 임시저장은 계정당 최대 개수까지만 만들 수 있습니다(마지막 저장 후 90일이 지나면 만료).
+  const hasReachedDraftLimit = Boolean(summary && summary.totalCount >= summary.maxCount);
   const [dismissedRestrictionKey, setDismissedRestrictionKey] = useState<string | null>(null);
   const isRestrictionVisible =
     isFocused && Boolean(access.restriction) && dismissedRestrictionKey !== access.restrictionKey;
   const [isCriteriaVisible, setIsCriteriaVisible] = useState(false);
-  const { control, handleSubmit } = useForm<ListingApplicationEntryForm>({
+  const [hasCriteriaInteracted, setHasCriteriaInteracted] = useState(false);
+  const { control, handleSubmit, setValue } = useForm<ListingApplicationEntryForm>({
     resolver: zodResolver(listingApplicationEntrySchema),
     defaultValues: { hasConfirmedCriteria: false },
     reValidateMode: 'onChange',
@@ -112,10 +115,34 @@ export default function ListingApplicationEntryScreen() {
   };
 
   const [preparedSteps, setPreparedSteps] = useState<boolean[]>([false, false, false, false]);
-  const currentDraft = draftItems[0];
+  const handleCriteriaChange = (isConfirmed: boolean) => {
+    setHasCriteriaInteracted(true);
+    setValue('hasConfirmedCriteria', isConfirmed, { shouldDirty: true, shouldValidate: true });
+    setPreparedSteps(LISTING_APPLICATION_STEPS.map(() => isConfirmed));
+  };
+  const handleConfirmCriteria = () => {
+    handleCriteriaChange(true);
+    setIsCriteriaVisible(false);
+  };
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-motu-bg">
-      <LoginHeader title="상장 신청" onBack={handleBack} />
+      <LoginHeader
+        title="상장 신청"
+        onBack={handleBack}
+        rightAction={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="작성 중 신청서 전체 보기"
+            onPress={handleViewAll}
+            hitSlop={10}
+            className="h-[24px] justify-center"
+          >
+            <Text className="font-pretendard-medium text-[12px] leading-[16px] text-motu-text-secondary text-no-font-padding">
+              전체 보기
+            </Text>
+          </Pressable>
+        }
+      />
       <ScrollView
         className="flex-1"
         contentContainerClassName="grow gap-[14px] px-[24px] pb-[16px] pt-[12px]"
@@ -140,15 +167,22 @@ export default function ListingApplicationEntryScreen() {
               accessibilityRole="checkbox"
               accessibilityLabel={step}
               accessibilityState={{ checked: preparedSteps[index] }}
-              onPress={() =>
+              onPress={() => {
                 setPreparedSteps((values) =>
                   values.map((value, i) => (i === index ? !value : value)),
-                )
-              }
+                );
+                if (hasConfirmedCriteria) {
+                  setValue('hasConfirmedCriteria', false, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                  setHasCriteriaInteracted(true);
+                }
+              }}
               className="h-[50px] flex-row items-center gap-[12px] rounded-[12px] border border-motu-border bg-motu-surface-card px-[15px]"
             >
               <View
-                className={`h-[22px] w-[22px] items-center justify-center rounded-[6px] border ${preparedSteps[index] ? 'border-motu-success bg-motu-success' : 'border-motu-border bg-motu-bg'}`}
+                className={`h-[22px] w-[22px] items-center justify-center rounded-[6px] border ${preparedSteps[index] ? 'border-motu-border bg-motu-success' : 'border-motu-border bg-motu-bg'}`}
               >
                 <Image
                   source={
@@ -166,8 +200,8 @@ export default function ListingApplicationEntryScreen() {
             </Pressable>
           ))}
         </View>
-        {currentDraft && (
-          <View className="gap-[12px] rounded-[14px] bg-motu-bg-secondary p-[16px]">
+        {draftItems.map((draft) => (
+          <View key={draft.id} className="gap-[12px] rounded-[14px] bg-motu-bg-secondary p-[16px]">
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="작성 중 신청서 전체 보기"
@@ -185,11 +219,11 @@ export default function ListingApplicationEntryScreen() {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${currentDraft.name} 신청 상세 보기`}
-              onPress={() => handleOpenDraft(currentDraft.id)}
+              accessibilityLabel={`${draft.name} 신청 상세 보기`}
+              onPress={() => handleOpenDraft(draft.id)}
             >
               <Text className="font-pretendard-bold text-[16px] leading-[22px] text-motu-text-primary text-no-font-padding">
-                {currentDraft.name}
+                {draft.name}
               </Text>
             </Pressable>
             <Button
@@ -197,26 +231,35 @@ export default function ListingApplicationEntryScreen() {
               size="md"
               title="이어서 작성"
               disabled={security.isChecking}
-              onPress={() => void handleContinue(currentDraft.id)}
+              onPress={() => void handleContinue(draft.id)}
             />
           </View>
-        )}
-        <View className="min-h-[20px] flex-1" />
+        ))}
+        <View className="min-h-0 flex-1" />
         <View className="gap-[10px]">
+          <Pressable
+            accessibilityRole="button"
+            onPress={handleOpenCriteria}
+            hitSlop={8}
+            className="h-[18px] justify-center self-start"
+          >
+            <Text className="font-pretendard-medium text-[13px] leading-[18px] text-motu-text-secondary">
+              상장 기준 보기 &gt;
+            </Text>
+          </Pressable>
           <Controller
             control={control}
             name="hasConfirmedCriteria"
-            render={({ field: { value, onChange } }) => (
+            render={({ field: { value } }) => (
               <Pressable
                 accessibilityRole="checkbox"
                 accessibilityLabel="상장 기준을 확인했습니다."
                 accessibilityState={{ checked: value }}
-                onPress={() => onChange(!value)}
-                onLongPress={handleOpenCriteria}
+                onPress={() => handleCriteriaChange(!value)}
                 className="h-[50px] flex-row items-center gap-[12px] rounded-[12px] border border-motu-border bg-motu-surface-card px-[15px]"
               >
                 <View
-                  className={`h-[22px] w-[22px] items-center justify-center rounded-[6px] border ${value ? 'border-motu-success bg-motu-success' : 'border-motu-border bg-motu-bg'}`}
+                  className={`h-[22px] w-[22px] items-center justify-center rounded-[6px] border ${value ? 'border-motu-border bg-motu-success' : 'border-motu-border bg-motu-bg'}`}
                 >
                   <Image
                     source={
@@ -234,6 +277,25 @@ export default function ListingApplicationEntryScreen() {
               </Pressable>
             )}
           />
+          <View className="min-h-[16px]">
+            {hasCriteriaInteracted && !hasConfirmedCriteria ? (
+              <Text
+                accessibilityLiveRegion="polite"
+                className="font-pretendard-medium text-xs leading-4 text-motu-btn-red"
+              >
+                상장 기준을 확인해 주세요.
+              </Text>
+            ) : (
+              hasReachedDraftLimit && (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  className="font-pretendard-medium text-xs leading-4 text-motu-btn-red"
+                >
+                  {`임시 저장은 최대 ${summary?.maxCount}개까지 가능해요. 작성 중인 신청서를 이어서 작성하거나 삭제해 주세요.`}
+                </Text>
+              )
+            )}
+          </View>
           <Button
             appearance="auth"
             title="새 신청서 작성"
@@ -245,7 +307,11 @@ export default function ListingApplicationEntryScreen() {
         </View>
       </ScrollView>
       <ScreenBottomTabBar />
-      <ListingCriteriaModal isVisible={isCriteriaVisible} onClose={handleCloseCriteria} />
+      <ListingCriteriaModal
+        isVisible={isCriteriaVisible}
+        onClose={handleCloseCriteria}
+        onConfirm={handleConfirmCriteria}
+      />
       <ListingRestrictionModal
         isVisible={isRestrictionVisible}
         label={access.restriction?.label}

@@ -13,6 +13,7 @@ export const LISTING_APPLICATION_FILTERS: { value: ListingApplicationFilter; lab
   { value: 'supplementRequested', label: '보완 요청' },
   { value: 'approved', label: '승인' },
   { value: 'rejected', label: '반려' },
+  { value: 'expired', label: '만료' },
 ];
 
 export const LISTING_DRAFT_STEP_LABELS = [

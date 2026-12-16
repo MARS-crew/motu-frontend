@@ -28,8 +28,14 @@ export function assertListingRevisionEditable(
   if (!canResubmitListing(context.application, context.revision))
     throw new Error('보완 기한이 지났거나 현재 재제출할 수 없는 상태입니다.');
 }
+// 첨부 없이 저장한 4단계는 증빙 묶음이 없으므로 신청서 data의 설명을 사용합니다.
+export function getListingEvidenceDescription(data: unknown) {
+  if (typeof data !== 'object' || data === null || !('evidenceDescription' in data)) return '';
+  return typeof data.evidenceDescription === 'string' ? data.evidenceDescription : '';
+}
 export function toListingRevisionEvidence(
   collection: ListingFileCollection | null,
+  fallbackDescription = '',
 ): ListingEvidenceForm {
   return {
     items:
@@ -47,7 +53,7 @@ export function toListingRevisionEvidence(
                 mimeType: item.contentType ?? '',
               },
         ) ?? [],
-    description: collection?.description ?? '',
+    description: collection?.description || fallbackDescription,
     linkUrl: '',
   };
 }

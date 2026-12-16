@@ -1,3 +1,4 @@
+import { useFormKeyboard } from '@/hooks/useFormKeyboard';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -37,6 +38,7 @@ export default function ListingMetricsScreen() {
   const [helpType, setHelpType] = useState<'terms' | 'criteria' | null>(null);
   const [hasOpenPopover, setHasOpenPopover] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
+  const keyboard = useFormKeyboard(scrollRef);
   const formOffset = useRef(0);
   const fieldOffsets = useRef<Partial<Record<keyof ListingMetricsForm, number>>>({});
   const {
@@ -143,7 +145,7 @@ export default function ListingMetricsScreen() {
     <SafeAreaView className="flex-1 bg-motu-bg">
       <KeyboardAvoidingView
         className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ListingFormHeader
           isScrolled={isScrolled}
@@ -152,7 +154,12 @@ export default function ListingMetricsScreen() {
           onBack={handleBack}
         />
         <ScrollView
-          onScroll={handleScroll}
+          onScroll={(event) => {
+            keyboard.handleScroll(event);
+            handleScroll(event);
+          }}
+          onLayout={keyboard.scrollToInput}
+          onContentSizeChange={keyboard.scrollToInput}
           scrollEventThrottle={16}
           ref={scrollRef}
           className="flex-1"
@@ -179,6 +186,7 @@ export default function ListingMetricsScreen() {
             }}
           >
             <ListingMetricsFields
+              onFieldFocus={keyboard.scrollToInput}
               control={control}
               onHelpPress={setHelpType}
               onPopoverChange={setHasOpenPopover}
@@ -225,6 +233,7 @@ export default function ListingMetricsScreen() {
               </View>
             </View>
           </View>
+          {keyboard.keyboardHeight > 0 && <View style={{ height: keyboard.keyboardHeight }} />}
         </ScrollView>
       </KeyboardAvoidingView>
       <ListingMetricsHelpModal type={helpType} onClose={() => setHelpType(null)} />

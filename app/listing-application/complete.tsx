@@ -1,4 +1,5 @@
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { leaveListingFormFlow } from '@/utils/listingNavigation';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,8 +14,8 @@ export default function ListingCompleteScreen() {
   const query = useListingApplicationDetailQuery(isValidId ? id : null);
   const application = query.data;
   const isSubmitted = Boolean(application?.applicationNumber && application.submittedAt);
-  const handleViewApplications = () => router.dismissTo('/listing-application/my-applications');
-  const handleNewApplication = () => router.replace('/listing-application');
+  const handleViewApplications = () => leaveListingFormFlow('/listing-application/my-applications');
+  const handleNewApplication = () => leaveListingFormFlow('/listing-application');
 
   if (!isValidId) return <Redirect href="/listing-application" />;
   if (application?.status === 'DRAFT')

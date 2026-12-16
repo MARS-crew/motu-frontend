@@ -9,7 +9,6 @@ import { listingEvidenceSchema, type ListingEvidenceForm } from '@/schemas/listi
 import { LISTING_METRICS_PREVIEW } from '@/constants/listingMetricsPreview';
 import type { ListingMetricsForm } from '@/schemas/listingMetricsSchema';
 import { LISTING_TRADING_INFO_PREVIEW } from '@/constants/listingTradingInfoPreview';
-import { LISTING_SUBMITTED_APPLICATIONS_PREVIEW } from '@/constants/listingApplicationsPreview';
 import { LISTING_RECEIPT_NUMBER_PREVIEW } from '@/constants/listingSubmissionPreview';
 import { listingSubmissionSchema } from '@/schemas/listingSubmissionSchema';
 import type { ListingSubmittedApplication } from '@/types/listingApplication';
@@ -42,7 +41,7 @@ type ListingDraftState = {
 
 // 서버 연결 전, 화면 이동 간에만 유지하는 임시 신청서입니다.
 export const useListingDraftStore = create<ListingDraftState>((set, get) => ({
-  applications: LISTING_SUBMITTED_APPLICATIONS_PREVIEW,
+  applications: {},
   supplementDrafts: {},
   saveSupplementDraft: (id, values) => {
     const state = get();

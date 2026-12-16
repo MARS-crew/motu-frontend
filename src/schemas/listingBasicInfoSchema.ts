@@ -38,6 +38,7 @@ export const listingBasicInfoSchema = z.object({
     .string()
     .trim()
     .min(1, '필수 입력 항목입니다.')
+    .min(2, '서비스명은 2~30자로 입력해 주세요.')
     .max(30, '서비스명은 30자 이하로 입력해 주세요.'),
   introduction: z
     .string()

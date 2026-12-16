@@ -21,6 +21,7 @@ type ListingEvidenceFieldsProps = {
   onHelp: () => void;
   onDelete: (item: EvidenceItem) => void;
   onAddLink: () => void;
+  onFieldFocus?: () => void;
   onDescriptionLayout: (offset: number) => void;
 };
 
@@ -36,6 +37,7 @@ export function ListingEvidenceFields({
   onDelete,
   onAddLink,
   onDescriptionLayout,
+  onFieldFocus,
 }: ListingEvidenceFieldsProps) {
   const items = useWatch({ control, name: 'items' });
   const hasReachedLimit = items.length >= MAX_EVIDENCE_ITEMS;
@@ -125,6 +127,7 @@ export function ListingEvidenceFields({
             onChangeText={field.onChange}
             onBlur={field.onBlur}
             inputRef={field.ref}
+            onFocus={onFieldFocus}
             keyboardType="url"
             autoCapitalize="none"
             autoCorrect={false}
@@ -163,6 +166,7 @@ export function ListingEvidenceFields({
               onChangeText={field.onChange}
               onBlur={field.onBlur}
               inputRef={field.ref}
+              onFocus={onFieldFocus}
               errorMessage={errors.description?.message}
             />
           )}

@@ -53,7 +53,7 @@ export function ListingTradingSelectField({
           />
         </View>
       </Pressable>
-      <FormMessage message={errorMessage} />
+      <FormMessage hasDesignMessagesOnly={false} message={errorMessage} />
       {isOpen && (
         <View className="rounded-xl border border-motu-grey-lighter bg-white p-1.5 shadow-listing-panel">
           {options.map((option) => (

@@ -14,6 +14,7 @@ import {
   inquiryTypeSchema,
   type AccountInquiryForm,
 } from '@/schemas/accountInquirySchema';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { getAuthError } from '@/utils/authError';
 
 export default function AccountInquiryScreen() {
@@ -30,7 +31,10 @@ export default function AccountInquiryScreen() {
       content: '',
     },
   });
-  const handleBack = () => router.back();
+  const handleBack = () =>
+    router.canGoBack()
+      ? router.back()
+      : router.replace(useAuthStore.getState().isLoggedIn ? '/my' : '/login');
   const handleSend = async () => {
     if (isSubmittingRef.current) return;
     isSubmittingRef.current = true;
@@ -57,7 +61,11 @@ export default function AccountInquiryScreen() {
             {mutation.data.createDate}
           </Text>
           <View className="flex-1" />
-          <Button appearance="auth" title="확인" onPress={() => router.replace('/login')} />
+          <Button
+            appearance="auth"
+            title="확인"
+            onPress={() => router.replace(useAuthStore.getState().isLoggedIn ? '/my' : '/login')}
+          />
         </>
       ) : (
         <>

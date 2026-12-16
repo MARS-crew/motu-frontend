@@ -161,6 +161,9 @@ export function ListingServerSupplement({ applicationId, mode }: ListingServerSu
       </SafeAreaView>
     );
   const hasCompleteResult = mode === 'complete' && Boolean(revision?.resubmittedAt);
+  // 재제출이 끝났는데 아직 보완 요청으로 조회되면 서버가 전환한 검토 중 상태로 보여 줍니다.
+  const isAwaitingReview =
+    Boolean(revision?.resubmittedAt) && application?.status === 'REVISION_REQUESTED';
   const unavailable = !isLoading && !loadError && !hasCompleteResult && !canEdit;
   return (
     <SafeAreaView className="flex-1 bg-motu-bg">
@@ -195,7 +198,11 @@ export function ListingServerSupplement({ applicationId, mode }: ListingServerSu
         ) : application && revision ? (
           <>
             <View className="self-start">
-              <ListingApplicationStatusBadge status={LISTING_DETAIL_STATUSES[application.status]} />
+              <ListingApplicationStatusBadge
+                status={
+                  isAwaitingReview ? 'reviewing' : LISTING_DETAIL_STATUSES[application.status]
+                }
+              />
             </View>
             <View className={hasCompleteResult ? 'gap-2.5' : 'gap-1.5'}>
               <Text
@@ -218,7 +225,10 @@ export function ListingServerSupplement({ applicationId, mode }: ListingServerSu
               <ListingApplicationInfoCard
                 rows={[
                   { label: '신청번호', value: application.applicationNumber ?? '-' },
-                  { label: '현재 상태', value: application.statusLabel },
+                  {
+                    label: '현재 상태',
+                    value: isAwaitingReview ? '검토중' : application.statusLabel,
+                  },
                 ]}
               />
             ) : (
@@ -250,13 +260,10 @@ export function ListingServerSupplement({ applicationId, mode }: ListingServerSu
             <View className="min-h-px flex-1" />
             <View className="gap-3">
               {hasCompleteResult ? (
-                <>
-                  <Button
-                    title="내 상장 신청 보기"
-                    onPress={() => router.dismissTo('/listing-application/my-applications')}
-                  />
-                  <Button title="신청 상세 보기" variant="secondary" onPress={handleBack} />
-                </>
+                <Button
+                  title="내 상장 신청 보기"
+                  onPress={() => router.dismissTo('/listing-application/my-applications')}
+                />
               ) : (
                 <>
                   <Button
