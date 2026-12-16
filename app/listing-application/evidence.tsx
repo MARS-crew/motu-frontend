@@ -252,12 +252,7 @@ export default function ListingEvidenceScreen() {
                 <Button
                   title="다음"
                   onPress={handleNext}
-                  disabled={
-                    !canProceed ||
-                    !values.items?.length ||
-                    picker.isPicking ||
-                    saveMutation.isPending
-                  }
+                  disabled={!canProceed || picker.isPicking || saveMutation.isPending}
                 />
               </View>
             </View>
