@@ -1,7 +1,7 @@
 import type { EvidenceItem, ListingEvidenceForm } from '@/schemas/listingEvidenceSchema';
 
 export type ListingApplicationStatus =
-  'draft' | 'received' | 'reviewing' | 'supplementRequested' | 'approved' | 'rejected';
+  'draft' | 'received' | 'reviewing' | 'supplementRequested' | 'approved' | 'rejected' | 'expired';
 
 export type ListingApplicationFilter = 'all' | ListingApplicationStatus;
 
@@ -32,12 +32,12 @@ export type ListingSubmittedApplication = ListingSubmittedApplicationBase &
     | { status: 'rejected' }
   );
 
-export type ListingApplicationListItem =
-  | ListingSubmittedApplication
-  | {
-      id: string;
-      name: string;
-      status: 'draft';
-      savedDate: string;
-      step: 1 | 2 | 3 | 4;
-    };
+export type ListingApplicationListItem = {
+  id: string;
+  name: string;
+  savedDate: string;
+  lastSavedAt: string;
+} & (
+  | { status: 'draft'; step: 1 | 2 | 3 | 4 }
+  | { status: Exclude<ListingApplicationStatus, 'draft'>; submittedDate: string | null }
+);

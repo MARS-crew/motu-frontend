@@ -51,7 +51,9 @@ export function ListingApplicationCard({
           >
             {application.status === 'draft'
               ? `최근 저장 ${application.savedDate} · ${LISTING_DRAFT_STEP_LABELS[application.step - 1]} ${application.step}/4`
-              : `신청일 ${application.submittedDate}`}
+              : application.submittedDate
+                ? `신청일 ${application.submittedDate}`
+                : `최근 저장 ${application.savedDate}`}
           </Text>
         </View>
         <ListingApplicationStatusBadge status={application.status} />
@@ -92,11 +94,8 @@ export function ListingApplicationCard({
       )}
     </>
   );
-  if (
-    application.status === 'received' ||
-    application.status === 'supplementRequested' ||
-    application.status === 'reviewing'
-  ) {
+  // 상세 화면은 접수·보완 요청에만 있습니다. 검토 중·승인·반려·만료는 상태만 보여 줍니다.
+  if (application.status === 'received' || application.status === 'supplementRequested') {
     return (
       <Pressable
         accessibilityRole="button"

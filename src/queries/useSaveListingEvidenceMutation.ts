@@ -34,11 +34,17 @@ export function useSaveListingEvidenceMutation(applicationId: number) {
       const values = listingEvidenceSchema.parse(input);
       if (!Number.isSafeInteger(applicationId) || applicationId <= 0)
         throw new Error('올바른 신청서 번호가 아닙니다.');
-      if (!values.items.length) throw new Error('증빙 자료가 필요합니다.');
       if (values.linkUrl.trim()) throw new Error('입력한 외부 링크의 추가 버튼을 눌러 주세요.');
       if (values.items.some((item) => item.kind === 'link' && !item.url.startsWith('https://')))
         throw new Error('외부 링크는 HTTPS 주소로 입력해 주세요.');
       assertSession();
+      // 첨부가 없으면 증빙 묶음 없이 설명만 저장합니다.
+      if (!values.items.length) {
+        attempt.current = null;
+        const result = await saveListingEvidenceStep(applicationId, null, values.description);
+        assertSession();
+        return result;
+      }
       const key = JSON.stringify({ session, applicationId, values });
       if (attempt.current?.key !== key) attempt.current = { key, ids: {} };
       const progress = attempt.current;

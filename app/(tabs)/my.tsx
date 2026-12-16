@@ -22,7 +22,6 @@ export default function MyScreen() {
   // 불러오기 전에는 undefined라 메뉴에 '2차 보안'을 보여 줍니다.
   const isSecondFactorEnabled = getTwoFactorEnabled(myInfo?.twoFactorStatus);
 
-  // 퍼블리싱 단계: 아직 화면이 없는 메뉴(1:1 문의)는 담당 화면이 생기면 연결합니다.
   const handleEditPress = () => router.push('/profile-edit');
   const handleNoticePress = () => router.push('/notice');
   const handleListingApplicationPress = () => router.push('/listing-application');
@@ -98,11 +97,6 @@ export default function MyScreen() {
               title="공지사항 및 FAQ"
               hasDivider
               onPress={handleNoticePress}
-            />
-            <MyMenuItem
-              icon={require('../../assets/icons/my/message.svg')}
-              title="1:1 문의"
-              hasDivider
             />
             <MyMenuItem
               icon={require('../../assets/icons/my/fileText.svg')}

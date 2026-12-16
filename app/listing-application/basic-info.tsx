@@ -1,16 +1,9 @@
+import { useFormKeyboard } from '@/hooks/useFormKeyboard';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm, useWatch, type FieldErrors } from 'react-hook-form';
-import {
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { FormMessage } from '@/components/FormMessage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -47,7 +40,6 @@ export default function ListingBasicInfoScreen() {
   const isFocused = useIsFocused();
   const [isAutosaving, setIsAutosaving] = useState(false);
   const lastAttemptedKey = useRef<string | null>(null);
-  const focusedField = useRef<keyof ListingBasicInfoForm | null>(null);
   const isMounted = useRef(true);
   useEffect(() => {
     isMounted.current = true;
@@ -56,6 +48,7 @@ export default function ListingBasicInfoScreen() {
     };
   }, []);
   const scrollRef = useRef<ScrollView>(null);
+  const keyboard = useFormKeyboard(scrollRef);
   const fieldOffsets = useRef<Partial<Record<keyof ListingBasicInfoForm, number>>>({});
   const formOffset = useRef(0);
   const {
@@ -76,18 +69,6 @@ export default function ListingBasicInfoScreen() {
   });
   useWatch({ control });
   const inputKey = getListingBasicInputKey(getValues());
-  const scrollToFocusedField = useCallback(() => {
-    const field = focusedField.current;
-    if (field)
-      scrollRef.current?.scrollTo({
-        y: Math.max(0, formOffset.current + (fieldOffsets.current[field] ?? 0) - 16),
-        animated: true,
-      });
-  }, []);
-  useEffect(() => {
-    const listener = Keyboard.addListener('keyboardDidShow', scrollToFocusedField);
-    return () => listener.remove();
-  }, [scrollToFocusedField]);
   const saveMutation = useSaveListingBasicDraftMutation({
     onCreated: (id) => {
       hydratedId.current = id;
@@ -231,7 +212,12 @@ export default function ListingBasicInfoScreen() {
           onBack={handleBack}
         />
         <ScrollView
-          onScroll={handleScroll}
+          onScroll={(event) => {
+            keyboard.handleScroll(event);
+            handleScroll(event);
+          }}
+          onLayout={keyboard.scrollToInput}
+          onContentSizeChange={keyboard.scrollToInput}
           scrollEventThrottle={16}
           ref={scrollRef}
           className="flex-1"
@@ -265,15 +251,16 @@ export default function ListingBasicInfoScreen() {
               onFieldLayout={(field, offset) => {
                 fieldOffsets.current[field] = offset;
               }}
-              onFieldFocus={(field) => {
-                focusedField.current = field;
-                requestAnimationFrame(scrollToFocusedField);
-              }}
+              onFieldFocus={keyboard.scrollToInput}
               onImagePress={picker.handleOpen}
             />
           </View>
           <View className="gap-1.5">
-            <FormMessage message={errors.root?.server?.message || loadErrorMessage} size="double" />
+            <FormMessage
+              hasDesignMessagesOnly={false}
+              message={errors.root?.server?.message || loadErrorMessage}
+              size="double"
+            />
             <Pressable
               accessibilityRole="button"
               onPress={handleSave}
@@ -286,6 +273,7 @@ export default function ListingBasicInfoScreen() {
             </Pressable>
             <Button title="다음" onPress={handleNext} disabled={picker.isPicking || !canSave} />
           </View>
+          {keyboard.keyboardHeight > 0 && <View style={{ height: keyboard.keyboardHeight }} />}
         </ScrollView>
       </KeyboardAvoidingView>
       <ListingImageSourceSheet

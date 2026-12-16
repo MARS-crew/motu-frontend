@@ -15,6 +15,7 @@ type ListingTradingInfoFieldsProps = {
   control: Control<ListingTradingInfoForm>;
   errors: FieldErrors<ListingTradingInfoForm>;
   isSaving?: boolean;
+  onFieldFocus?: () => void;
   onFieldLayout: (name: keyof ListingTradingInfoForm, offset: number) => void;
 };
 
@@ -23,6 +24,7 @@ export function ListingTradingInfoFields({
   errors,
   isSaving = false,
   onFieldLayout,
+  onFieldFocus,
 }: ListingTradingInfoFieldsProps) {
   const [focusedNumberField, setFocusedNumberField] = useState<
     'listingPrice' | 'totalQuantity' | null
@@ -41,7 +43,7 @@ export function ListingTradingInfoFields({
             name={name}
             render={({ field: { value, onChange, onBlur, ref } }) => (
               <TextField
-                hasDesignMessagesOnly
+                hasDesignMessagesOnly={false}
                 label={name === 'listingPrice' ? '희망 상장가' : '총 발행 수량'}
                 isRequired
                 placeholder="입력해 주세요."
@@ -64,6 +66,7 @@ export function ListingTradingInfoFields({
                   onBlur();
                 }}
                 onFocus={() => {
+                  onFieldFocus?.();
                   setFocusedNumberField(name);
                   setOpenField(null);
                 }}
@@ -122,7 +125,7 @@ export function ListingTradingInfoFields({
           name="priceReason"
           render={({ field: { value, onChange, onBlur, ref } }) => (
             <TextField
-              hasDesignMessagesOnly
+              hasDesignMessagesOnly={false}
               label="가격 산정 근거"
               isRequired
               editable={!isSaving}
@@ -133,7 +136,10 @@ export function ListingTradingInfoFields({
               onChangeText={onChange}
               onBlur={onBlur}
               inputRef={ref}
-              onFocus={() => setOpenField(null)}
+              onFocus={() => {
+                setOpenField(null);
+                onFieldFocus?.();
+              }}
               errorMessage={errors.priceReason?.message}
             />
           )}

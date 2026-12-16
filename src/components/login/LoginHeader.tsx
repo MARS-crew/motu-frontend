@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { cssInterop } from 'nativewind';
+import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 cssInterop(Image, { className: 'style' });
@@ -7,9 +8,10 @@ cssInterop(Image, { className: 'style' });
 type LoginHeaderProps = {
   onBack: () => void;
   title?: string;
+  rightAction?: ReactNode;
 };
 
-export function LoginHeader({ onBack, title }: LoginHeaderProps) {
+export function LoginHeader({ onBack, title, rightAction }: LoginHeaderProps) {
   return (
     <View className="h-[48px] shrink-0 flex-row items-center gap-[8px] px-[24px] pb-[8px] pt-[16px]">
       <Pressable
@@ -31,6 +33,7 @@ export function LoginHeader({ onBack, title }: LoginHeaderProps) {
           {title}
         </Text>
       )}
+      {rightAction}
     </View>
   );
 }

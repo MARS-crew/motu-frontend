@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { deleteListingDraft } from '@/apis/listingDraft';
 import { SessionChangedError } from '@/apis/instance';
+import { LISTING_APPLICATIONS_QUERY_KEY } from '@/queries/useListingApplicationsQuery';
 import { LISTING_DRAFTS_QUERY_KEY } from '@/queries/useListingDraftsQuery';
 import { useListingDraftStore } from '@/stores/useListingDraftStore';
 import { tokenStorage } from '@/utils/tokenStorage';
@@ -20,7 +21,10 @@ export function useDeleteListingDraftMutation() {
       client.removeQueries({ queryKey: ['listing-applications', 'draft', id] });
       client.removeQueries({ queryKey: ['listing-applications', 'detail', id] });
       useListingDraftStore.getState().deleteDraft(String(id));
-      await client.invalidateQueries({ queryKey: LISTING_DRAFTS_QUERY_KEY });
+      await Promise.all([
+        client.invalidateQueries({ queryKey: LISTING_DRAFTS_QUERY_KEY }),
+        client.invalidateQueries({ queryKey: LISTING_APPLICATIONS_QUERY_KEY }),
+      ]);
       if (session !== tokenStorage.getSessionId()) throw new SessionChangedError();
     },
   });

@@ -38,7 +38,14 @@ export function getTwoFactorReturnRoute(intent: TwoFactorIntent | null, resumeAc
     };
   return {
     pathname: intent.origin ?? intent.pathname,
-    params: intent.draftId ? { draftId: intent.draftId } : {},
+    params: {
+      ...(intent.draftId ? { draftId: intent.draftId } : {}),
+      ...(resumeAction &&
+      intent.resumeSubmission &&
+      intent.pathname === '/listing-application/review'
+        ? { submissionResume: 'submit' }
+        : {}),
+    },
   };
 }
 export function hasCurrentTwoFactorSession(verifiedUntil: string | null, now = Date.now()) {

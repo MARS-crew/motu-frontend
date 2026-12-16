@@ -41,7 +41,7 @@ export function ListingBasicInfoFields({
         name={name}
         render={({ field: { value, onChange, onBlur, ref } }) => (
           <TextField
-            hasDesignMessagesOnly
+            hasDesignMessagesOnly={false}
             label={label}
             editable={!isSaving}
             value={value}

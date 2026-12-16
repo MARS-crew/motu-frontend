@@ -6,9 +6,10 @@ import { LISTING_CRITERIA } from '@/constants/listingApplicationPreview';
 type ListingCriteriaModalProps = {
   isVisible: boolean;
   onClose: () => void;
+  onConfirm?: () => void;
 };
 
-export function ListingCriteriaModal({ isVisible, onClose }: ListingCriteriaModalProps) {
+export function ListingCriteriaModal({ isVisible, onClose, onConfirm }: ListingCriteriaModalProps) {
   return (
     <Modal
       transparent
@@ -49,7 +50,7 @@ export function ListingCriteriaModal({ isVisible, onClose }: ListingCriteriaModa
               ))}
             </View>
             <View className="mt-3">
-              <Button title="확인" size="md" onPress={onClose} />
+              <Button title="확인" size="md" onPress={onConfirm ?? onClose} />
             </View>
           </View>
         </ScrollView>

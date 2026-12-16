@@ -70,7 +70,7 @@ export function ListingCategoryField({ value, errorMessage, onChange }: ListingC
           ))}
         </View>
       )}
-      <FormMessage message={errorMessage} />
+      <FormMessage hasDesignMessagesOnly={false} message={errorMessage} />
     </View>
   );
 }

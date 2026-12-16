@@ -23,6 +23,7 @@ import {
 import { PasswordChecklist } from '@/components/signup/PasswordChecklist';
 import { SignupProgress } from '@/components/signup/SignupProgress';
 import { TextField } from '@/components/TextField';
+import { useFormKeyboard } from '@/hooks/useFormKeyboard';
 import {
   signupIdSchema,
   signupInfoSchema,
@@ -76,6 +77,8 @@ export default function SignupInfoScreen() {
   const setInfo = useSignupFormStore((state) => state.setInfo);
   const [duplicateResult, setDuplicateResult] = useState<DuplicateCheckResult | null>(null);
   const duplicateCheckLock = useRef(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const keyboard = useFormKeyboard(scrollRef);
   const [isCheckingDuplicate, setIsCheckingDuplicate] = useState(false);
   const [acceptedValues, setAcceptedValues] = useState({ loginId: '', nickname: '' });
   const [visiblePasswords, setVisiblePasswords] = useState({
@@ -165,6 +168,11 @@ export default function SignupInfoScreen() {
       >
         <LoginHeader title="회원가입" onBack={handleBack} />
         <ScrollView
+          ref={scrollRef}
+          onScroll={keyboard.handleScroll}
+          scrollEventThrottle={16}
+          onLayout={keyboard.scrollToInput}
+          onContentSizeChange={keyboard.scrollToInput}
           className="flex-1"
           contentContainerClassName="grow gap-[24px] px-[24px] pb-[32px] pt-[12px]"
           keyboardShouldPersistTaps="handled"
@@ -213,6 +221,7 @@ export default function SignupInfoScreen() {
                             );
                         }}
                         onBlur={onBlur}
+                        onFocus={keyboard.scrollToInput}
                         inputMode={inputMode}
                         autoCapitalize="none"
                         autoCorrect={false}
@@ -291,6 +300,7 @@ export default function SignupInfoScreen() {
               router.push('/signup-email');
             })}
           />
+          {keyboard.keyboardHeight > 0 && <View style={{ height: keyboard.keyboardHeight }} />}
         </ScrollView>
       </KeyboardAvoidingView>
       {duplicateResult && (

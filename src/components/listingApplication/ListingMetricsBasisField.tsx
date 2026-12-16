@@ -73,7 +73,7 @@ export function ListingMetricsBasisField({
       <Text className="font-pretendard-medium text-[11px] leading-[14px] text-motu-grey">
         집계 기간 {period ? formatMetricRange(period) : '-'}
       </Text>
-      <FormMessage message={errorMessage} />
+      <FormMessage hasDesignMessagesOnly={false} message={errorMessage} />
       {isOpen && (
         <View className="absolute left-0 right-0 top-[80px] z-30 rounded-xl border border-motu-grey-lighter bg-white p-1.5 shadow-listing-metrics-panel">
           {LISTING_TRANSACTION_BASES.map((option) => (

@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { cssInterop } from 'nativewind';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,7 +7,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { ListingReviewSummary } from '@/components/listingApplication/ListingReviewSummary';
 import { listingSubmissionSchema } from '@/schemas/listingSubmissionSchema';
-import { useRef } from 'react';
+import { useCallback, useRef } from 'react';
+import { tokenStorage } from '@/utils/tokenStorage';
 import { useListingApplicationDetailQuery } from '@/queries/useListingApplicationDetailQuery';
 import { useSubmitListingMutation } from '@/queries/useSubmitListingMutation';
 import { useSectorsQuery } from '@/queries/useSectorsQuery';
@@ -15,7 +16,7 @@ import { listingDraftDetailSchema } from '@/schemas/listingDraftSchema';
 import { toListingBasicForm } from '@/utils/listingBasicDraft';
 import { toListingTradingForm } from '@/utils/listingTradingDraft';
 import { toListingMetricsForm } from '@/utils/listingMetricsDraft';
-import { toListingRevisionEvidence } from '@/utils/listingRevision';
+import { getListingEvidenceDescription, toListingRevisionEvidence } from '@/utils/listingRevision';
 import { getAuthError } from '@/utils/authError';
 import { useTwoFactorGate } from '@/hooks/useTwoFactorGate';
 import { useHeaderScroll } from '@/hooks/useHeaderScroll';
@@ -25,13 +26,17 @@ cssInterop(Image, { className: 'style' });
 export default function ListingReviewScreen() {
   const { isScrolled, handleScroll } = useHeaderScroll();
   const security = useTwoFactorGate();
-  const { draftId } = useLocalSearchParams<{ draftId?: string }>();
+  const { draftId, submissionResume } = useLocalSearchParams<{
+    draftId?: string;
+    submissionResume?: string;
+  }>();
   const id = Number(draftId);
   const isValidId = Number.isSafeInteger(id) && id > 0;
   const query = useListingApplicationDetailQuery(isValidId ? id : null);
   const sectors = useSectorsQuery();
   const submit = useSubmitListingMutation(id);
   const lock = useRef(false);
+  const pendingVerification = useRef<{ id: number; sessionId: number } | null>(null);
   const application = query.data;
   const parsed = listingDraftDetailSchema.shape.data.safeParse(application?.data);
   const saved = parsed.success ? { data: parsed.data } : null;
@@ -46,7 +51,10 @@ export default function ListingReviewScreen() {
           ),
           tradingValues: toListingTradingForm(saved),
           metricsValues: toListingMetricsForm(saved),
-          evidenceValues: toListingRevisionEvidence(application.attachments.evidence),
+          evidenceValues: toListingRevisionEvidence(
+            application.attachments.evidence,
+            getListingEvidenceDescription(application.data),
+          ),
         }
       : null;
   const steps = [
@@ -78,26 +86,35 @@ export default function ListingReviewScreen() {
   const handleBack = () => {
     router.dismissTo({ pathname: '/listing-application/evidence', params: { draftId } });
   };
-  const handleSubmit = async () => {
+  const handleSubmit = useCallback(async () => {
     if (!canSubmit || !draftId || !application || lock.current) return;
     lock.current = true;
+    pendingVerification.current = { id, sessionId: tokenStorage.getSessionId() };
     try {
       if (
         !(await security.requireVerification({
           kind: 'listing',
+          resumeSubmission: true,
           pathname: '/listing-application/review',
           draftId,
         }))
       )
         return;
+      pendingVerification.current = null;
       await submit.mutateAsync({ expectedLastSavedAt: application.lastSavedAt });
       router.replace({ pathname: '/listing-application/complete', params: { draftId } });
     } catch (error) {
       const code = getAuthError(error)?.code;
       if (code === 'TWO_FACTOR_REQUIRED' || code === 'TWO_FACTOR_NOT_ENABLED') {
+        pendingVerification.current = { id, sessionId: tokenStorage.getSessionId() };
         await security
           .requireVerification(
-            { kind: 'listing', pathname: '/listing-application/review', draftId },
+            {
+              kind: 'listing',
+              pathname: '/listing-application/review',
+              draftId,
+              resumeSubmission: true,
+            },
             undefined,
             true,
           )
@@ -106,7 +123,18 @@ export default function ListingReviewScreen() {
     } finally {
       lock.current = false;
     }
-  };
+  }, [canSubmit, draftId, application, id, security, submit]);
+  useFocusEffect(
+    useCallback(() => {
+      if (submissionResume !== 'submit' || query.isFetching || !query.isSuccess) return;
+      const pending = pendingVerification.current;
+      // 복귀 URL만으로 제출하지 않고 이 화면에서 사용자가 시작한 동일 세션의 요청만 재개합니다.
+      pendingVerification.current = null;
+      router.setParams({ submissionResume: undefined });
+      if (canSubmit && pending?.id === id && pending.sessionId === tokenStorage.getSessionId())
+        void handleSubmit();
+    }, [submissionResume, query.isFetching, query.isSuccess, canSubmit, id, handleSubmit]),
+  );
 
   if (!isValidId) return <Redirect href="/listing-application" />;
   if (application && application.status !== 'DRAFT' && application.applicationNumber)
