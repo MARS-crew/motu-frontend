@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { cssInterop } from 'nativewind';
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 cssInterop(Image, { className: 'style' });
 
@@ -21,8 +21,12 @@ export function MySettingsLayout({
   footer,
   overlay,
 }: MySettingsLayoutProps) {
+  const { bottom } = useSafeAreaInsets();
   return (
-    <SafeAreaView className="flex-1 bg-motu-bg">
+    <SafeAreaView
+      edges={footer ? ['top', 'left', 'right'] : undefined}
+      className="flex-1 bg-motu-bg"
+    >
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -56,8 +60,18 @@ export function MySettingsLayout({
         >
           {children}
         </ScrollView>
-        {footer}
-        {overlay}
+        {/* 하단 안전 영역까지 버튼 영역의 배경색으로 채웁니다. */}
+        {footer && (
+          <SafeAreaView edges={['bottom']} className="bg-motu-surface-card">
+            {footer}
+          </SafeAreaView>
+        )}
+        {/* 하단 안전 영역 높이는 기기마다 달라 style로 지정합니다. */}
+        {overlay && (
+          <View pointerEvents="box-none" className="absolute inset-x-0 top-0" style={{ bottom }}>
+            {overlay}
+          </View>
+        )}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
