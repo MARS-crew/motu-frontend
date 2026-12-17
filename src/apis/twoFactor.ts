@@ -18,15 +18,25 @@ export async function getTwoFactor(signal?: AbortSignal) {
   return twoFactorSchema.parse(data.data);
 }
 
-export async function postTwoFactorVerification() {
-  const { data } = await api.post<ApiResponse<unknown>>('/two-factor/verifications');
+// 상장 신청 최종 제출 인증은 발송·확인에 같은 신청서 ID를 보내야 그 신청서에 연결됩니다.
+const toListingScope = (listingApplicationId?: number) =>
+  listingApplicationId ? { listingApplicationId } : {};
+
+export async function postTwoFactorVerification(listingApplicationId?: number) {
+  const { data } = await api.post<ApiResponse<unknown>>(
+    '/two-factor/verifications',
+    toListingScope(listingApplicationId),
+  );
   return twoFactorDeliverySchema.parse(data.data);
 }
-export async function postConfirmTwoFactorVerification(body: TwoFactorCodeForm) {
-  const { data } = await api.post<ApiResponse<unknown>>(
-    '/two-factor/verifications/confirm',
-    twoFactorCodeSchema.parse(body),
-  );
+export async function postConfirmTwoFactorVerification(
+  body: TwoFactorCodeForm,
+  listingApplicationId?: number,
+) {
+  const { data } = await api.post<ApiResponse<unknown>>('/two-factor/verifications/confirm', {
+    ...twoFactorCodeSchema.parse(body),
+    ...toListingScope(listingApplicationId),
+  });
   return twoFactorSessionSchema.parse(data.data);
 }
 

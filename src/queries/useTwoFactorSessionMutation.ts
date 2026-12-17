@@ -9,13 +9,13 @@ import { tokenStorage } from '@/utils/tokenStorage';
 export const getTwoFactorDeliveryKey = (sessionId: number) =>
   ['two-factor', 'delivery', sessionId] as const;
 
-export function useSendTwoFactorSessionMutation() {
+export function useSendTwoFactorSessionMutation(listingApplicationId?: number) {
   const client = useQueryClient();
   return useMutation({
     retry: false,
     mutationFn: async () => {
       const sessionId = tokenStorage.getSessionId();
-      const result = await postTwoFactorVerification();
+      const result = await postTwoFactorVerification(listingApplicationId);
       if (sessionId !== tokenStorage.getSessionId()) throw new SessionChangedError();
       await client.cancelQueries({ queryKey: twoFactorQueryOptions.queryKey });
       if (sessionId !== tokenStorage.getSessionId()) throw new SessionChangedError();
@@ -33,13 +33,13 @@ export function useSendTwoFactorSessionMutation() {
     },
   });
 }
-export function useConfirmTwoFactorSessionMutation() {
+export function useConfirmTwoFactorSessionMutation(listingApplicationId?: number) {
   const client = useQueryClient();
   return useMutation({
     retry: false,
     mutationFn: async (body: TwoFactorCodeForm) => {
       const sessionId = tokenStorage.getSessionId();
-      const result = await postConfirmTwoFactorVerification(body);
+      const result = await postConfirmTwoFactorVerification(body, listingApplicationId);
       if (sessionId !== tokenStorage.getSessionId()) throw new SessionChangedError();
       await client.cancelQueries({ queryKey: twoFactorQueryOptions.queryKey });
       if (sessionId !== tokenStorage.getSessionId()) throw new SessionChangedError();

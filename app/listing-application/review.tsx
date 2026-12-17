@@ -79,28 +79,16 @@ export default function ListingReviewScreen() {
     },
   ];
   const canSubmit =
-    query.isSuccess &&
-    !query.isFetching &&
-    listingSubmissionSchema.safeParse(draft).success &&
-    Boolean(draft?.evidenceValues.items.length);
+    query.isSuccess && !query.isFetching && listingSubmissionSchema.safeParse(draft).success;
   const handleBack = () => {
     router.dismissTo({ pathname: '/listing-application/evidence', params: { draftId } });
   };
   const handleSubmit = useCallback(async () => {
     if (!canSubmit || !draftId || !application || lock.current) return;
     lock.current = true;
-    pendingVerification.current = { id, sessionId: tokenStorage.getSessionId() };
+    pendingVerification.current = null;
     try {
-      if (
-        !(await security.requireVerification({
-          kind: 'listing',
-          resumeSubmission: true,
-          pathname: '/listing-application/review',
-          draftId,
-        }))
-      )
-        return;
-      pendingVerification.current = null;
+      // 제출을 먼저 보내고, 서버가 인증을 요구할 때만 이 신청서에 연결할 인증 화면을 엽니다.
       await submit.mutateAsync({ expectedLastSavedAt: application.lastSavedAt });
       router.replace({ pathname: '/listing-application/complete', params: { draftId } });
     } catch (error) {
