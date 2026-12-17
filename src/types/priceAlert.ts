@@ -7,6 +7,7 @@ export type PriceAlertItem = {
   currentPrice: number;
   // 설정 가격에 도달해 알림이 울렸거나 거래가 종료된 상품이면 false입니다.
   isActive: boolean;
+  // 알림이 울린 시각입니다. 울리지 않았거나 다시 켜면 null입니다.
   triggeredDate: string | null;
   createDate: string;
 };

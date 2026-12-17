@@ -20,7 +20,7 @@ export const postPriceAlert = async (body: { stockId: number; targetPrice: numbe
   return data.data;
 };
 
-// 가격을 바꾸면 이미 울린 알림도 다시 켜집니다.
+// 이미 울린 알림은 같은 가격을 보내도 다시 켜집니다.
 export const patchPriceAlert = async (alertId: number, targetPrice: number) => {
   const { data } = await api.patch<ApiResponse<PriceAlertItem>>(`/price-alerts/${alertId}`, {
     targetPrice,
