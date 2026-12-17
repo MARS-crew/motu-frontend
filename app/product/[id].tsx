@@ -32,7 +32,7 @@ import {
   useDeletePriceAlertMutation,
   useSavePriceAlertMutation,
 } from '@/queries/usePriceAlertMutation';
-import { usePriceAlertQuery } from '@/queries/usePriceAlertQuery';
+import { usePriceAlertsQuery } from '@/queries/usePriceAlertsQuery';
 import { useRecentTradesQuery } from '@/queries/useRecentTradesQuery';
 import { useStockDetailQuery } from '@/queries/useStockDetailQuery';
 import { useTradeSummaryQuery } from '@/queries/useTradeSummaryQuery';
@@ -40,7 +40,8 @@ import { useWishlistMutation } from '@/queries/useWishlistMutation';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { OrderSide } from '@/types/order';
 import type { ChartPeriod } from '@/types/product';
-import { getApiErrorMessage } from '@/utils/apiError';
+import { getApiErrorCode, getApiErrorMessage } from '@/utils/apiError';
+import { getPriceAlertIdToSave, getProductPriceAlert } from '@/utils/priceAlert';
 
 type DetailTab = 'chart' | 'orderBook' | 'info';
 
@@ -80,10 +81,11 @@ export default function ProductDetailScreen() {
   const { data: tradeSummary } = useTradeSummaryQuery(stockId);
   const { data: orderAvailability, refetch: refetchOrderAvailability } =
     useOrderAvailableQuery(stockId);
-  const { data: priceAlert = null } = usePriceAlertQuery(stockId);
+  const { data: priceAlerts = [] } = usePriceAlertsQuery(stockId);
   const { mutateAsync: savePriceAlert } = useSavePriceAlertMutation();
   const { mutate: deletePriceAlert, isPending: isDeletingPriceAlert } =
     useDeletePriceAlertMutation();
+  const priceAlert = getProductPriceAlert(priceAlerts);
   const alertPrice = priceAlert?.targetPrice ?? null;
 
   const handleBack = () => {
@@ -107,11 +109,17 @@ export default function ProductDetailScreen() {
 
   // 실패하면 모달이 서버 오류 문구를 보여주도록 오류를 그대로 넘깁니다.
   const handleAlertSubmit = async (price: number) => {
-    await savePriceAlert({
-      stockId,
-      targetPrice: price,
-      alertId: priceAlert?.alertId ?? null,
-    });
+    try {
+      await savePriceAlert({
+        stockId,
+        targetPrice: price,
+        alertId: getPriceAlertIdToSave(priceAlerts, price),
+      });
+    } catch (saveError) {
+      if (getApiErrorCode(saveError) !== 'PRICE_ALERT_UPDATE_CONFLICT') throw saveError;
+      // 저장하는 사이 알림이 바뀐 경우입니다. 목록은 이미 새로 불러왔으니, 다시 열면 최신 설정이 보입니다.
+      setToastMessage(getApiErrorMessage(saveError));
+    }
     setAlertModal(null);
   };
 
@@ -276,7 +284,7 @@ export default function ProductDetailScreen() {
     <SafeAreaView edges={['top']} className="flex-1 bg-motu-bg">
       <ProductDetailHeader
         isFavorite={product.isFavorite}
-        hasAlert={alertPrice !== null}
+        hasAlert={priceAlert?.isActive ?? false}
         isScrolled={isScrolled}
         onBack={handleBack}
         onAlertPress={handleAlertPress}
@@ -382,6 +390,7 @@ export default function ProductDetailScreen() {
         currentPrice={tradeSummary?.currentPrice ?? product.price}
         changeRate={tradeSummary?.changeRate ?? product.changeRate}
         alertPrice={alertPrice}
+        isTriggered={priceAlert !== null && !priceAlert.isActive}
         onClose={handleAlertModalClose}
         onSubmit={handleAlertSubmit}
         onReleasePress={() => setAlertModal('release')}

@@ -5,7 +5,7 @@ import { deletePriceAlert, patchPriceAlert, postPriceAlert } from '@/apis/priceA
 type SavePriceAlertVariables = {
   stockId: number;
   targetPrice: number;
-  // 켜져 있는 알림이 있으면 수정하고, 없으면 새로 설정합니다.
+  // 켜져 있거나 이미 울린 알림이 있으면 수정하고, 없으면 새로 설정합니다.
   alertId: number | null;
 };
 

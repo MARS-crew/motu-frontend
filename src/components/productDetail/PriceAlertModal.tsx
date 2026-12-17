@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Text, TextInput, View } from 'react-native';
 
@@ -16,8 +16,10 @@ type PriceAlertModalProps = {
   isVisible: boolean;
   currentPrice: number;
   changeRate: number;
-  // 설정된 알림 가격이 있으면 수정 모달로 열립니다.
+  // 켜져 있거나 이미 울린 알림의 가격이 있으면 수정 모달로 열립니다.
   alertPrice: number | null;
+  // 이미 울려서 꺼진 알림이면 true입니다. 같은 가격으로 저장해도 다시 켜집니다.
+  isTriggered: boolean;
   onClose: () => void;
   // 저장에 실패하면 서버 오류 문구를 입력창 아래에 보여줍니다.
   onSubmit: (price: number) => Promise<void>;
@@ -29,13 +31,17 @@ export function PriceAlertModal({
   currentPrice,
   changeRate,
   alertPrice,
+  isTriggered,
   onClose,
   onSubmit,
   onReleasePress,
 }: PriceAlertModalProps) {
   const isEditing = alertPrice !== null;
+  const initialPrice = (alertPrice ?? currentPrice).toLocaleString('ko-KR');
+  const filledPriceRef = useRef<string | null>(null);
   const {
     control,
+    getValues,
     handleSubmit,
     reset,
     setError,
@@ -48,9 +54,18 @@ export function PriceAlertModal({
   });
 
   // 열릴 때마다 설정 가격(없으면 현재가)을 초기값으로 채우고, 취소한 입력값은 남기지 않습니다.
+  // 열려 있는 동안 시세가 바뀌면 새 값으로 채우되, 직접 입력한 값이 있으면 그대로 둡니다.
   useEffect(() => {
-    if (isVisible) reset({ price: (alertPrice ?? currentPrice).toLocaleString('ko-KR') });
-  }, [isVisible, alertPrice, currentPrice, reset]);
+    if (!isVisible) {
+      filledPriceRef.current = null;
+      return;
+    }
+    const hasTyped =
+      filledPriceRef.current !== null && getValues('price') !== filledPriceRef.current;
+    if (hasTyped) return;
+    filledPriceRef.current = initialPrice;
+    reset({ price: initialPrice });
+  }, [isVisible, initialPrice, getValues, reset]);
 
   const handleConfirm = () => {
     if (isSubmitting) return;
@@ -112,7 +127,10 @@ export function PriceAlertModal({
           errors.price ? 'text-motu-red' : 'text-motu-grey'
         }`}
       >
-        {errors.price?.message ?? '설정 가격에 최초 도달 시 1회 알림'}
+        {errors.price?.message ??
+          (isTriggered
+            ? '이미 울린 알림이에요. 수정하면 다시 1회 알림'
+            : '설정 가격에 최초 도달 시 1회 알림')}
       </Text>
 
       <ProductDetailDialogButtons
