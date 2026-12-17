@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Pagination } from '@/components/Pagination';
 import { SortDropdown } from '@/components/SortDropdown';
+import { TabHeader } from '@/components/TabHeader';
 import { CancelOrderModal } from '@/components/transactions/CancelOrderModal';
 import { TransactionDatePicker } from '@/components/transactions/TransactionDatePicker';
 import { OPEN_ORDER_SORT_OPTIONS, TRANSACTION_SORT_OPTIONS } from '@/constants/transactionPreview';
@@ -94,11 +95,12 @@ export default function TransactionsScreen() {
   const pendingOrders = openOrdersQuery.data?.items.map(toOpenOrderRow) ?? [];
   const history = listQuery.data;
   const summary = summaryQuery.data;
+  // 주기적으로 다시 불러오다 실패하면 이미 받은 내역을 그대로 두고, 처음부터 받지 못했을 때만 오류를 안내합니다.
   const historyError = !isLoggedIn
     ? `로그인 후 ${activeTab}을 확인해 주세요.`
-    : listQuery.isError
+    : listQuery.isError && !history
       ? getApiErrorMessage(listQuery.error)
-      : !isPendingTab && summaryQuery.isError
+      : !isPendingTab && summaryQuery.isError && !summary
         ? getApiErrorMessage(summaryQuery.error)
         : null;
   const isLoadingHistory = !historyError && (!history || (!isPendingTab && !summary));
@@ -116,6 +118,8 @@ export default function TransactionsScreen() {
     : (historyQuery.data?.items.map(toTradeHistoryRow) ?? []);
   const hasTransactions = !isPendingTab && pageTransactions.length > 0;
   const totalPages = Math.ceil((history?.totalCount ?? 0) / (history?.size ?? PAGE_SIZE));
+  // 체결·취소로 목록이 줄어 보고 있던 페이지가 없어지면 마지막 페이지로 옮깁니다.
+  if (totalPages > 0 && currentPage > totalPages) setCurrentPage(totalPages);
   const handleApplyDateRange = (range: TransactionDateRange) => {
     setDateRange(range);
     setCurrentPage(1);
@@ -144,41 +148,12 @@ export default function TransactionsScreen() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-motu-bg">
-      <View
-        className={`flex-row items-center justify-between border-b bg-motu-bg px-6 pb-4 pt-6 ${
-          isScrolled ? 'border-motu-grey-lighter' : 'border-transparent'
-        }`}
-      >
-        <Text accessibilityRole="header" className="font-pretendard-bold text-lg text-motu-black">
-          거래내역
-        </Text>
-        <View className="flex-row gap-2">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="검색"
-            onPress={() => router.push('/search')}
-            className="h-9 w-9 items-center justify-center active:opacity-60"
-          >
-            <Image
-              source={require('../../assets/icons/home/search.svg')}
-              contentFit="contain"
-              className="h-[21px] w-[21px]"
-            />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="관심 목록"
-            onPress={() => router.push('/favorites')}
-            className="h-9 w-9 items-center justify-center active:opacity-60"
-          >
-            <Image
-              source={require('../../assets/icons/home/heart.svg')}
-              contentFit="contain"
-              className="h-[21px] w-[21px]"
-            />
-          </Pressable>
-        </View>
-      </View>
+      <TabHeader
+        title="거래내역"
+        isScrolled={isScrolled}
+        onSearchPress={() => router.push('/search')}
+        onFavoritePress={() => router.push('/favorites')}
+      />
       <ScrollView
         className="flex-1"
         showsVerticalScrollIndicator={false}

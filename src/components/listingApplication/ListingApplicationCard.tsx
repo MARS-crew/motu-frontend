@@ -26,6 +26,9 @@ export function ListingApplicationCard({
   onDelete,
   onOpen,
 }: ListingApplicationCardProps) {
+  // 상세 화면은 접수·보완 요청에만 있습니다. 검토 중·승인·반려·만료는 상태만 보여 줍니다.
+  const hasDetail =
+    application.status === 'received' || application.status === 'supplementRequested';
   const Summary = application.status === 'draft' ? Pressable : View;
   const content = (
     <>
@@ -57,7 +60,7 @@ export function ListingApplicationCard({
           </Text>
         </View>
         <ListingApplicationStatusBadge status={application.status} />
-        {application.status !== 'draft' && (
+        {hasDetail && (
           <View className="h-5 w-5 items-center justify-center">
             <Image
               source={require('../../../assets/icons/listingApplication/form/chevronRight.svg')}
@@ -94,8 +97,7 @@ export function ListingApplicationCard({
       )}
     </>
   );
-  // 상세 화면은 접수·보완 요청에만 있습니다. 검토 중·승인·반려·만료는 상태만 보여 줍니다.
-  if (application.status === 'received' || application.status === 'supplementRequested') {
+  if (hasDetail) {
     return (
       <Pressable
         accessibilityRole="button"
