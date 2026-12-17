@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Text, TextInput, View } from 'react-native';
 
@@ -34,8 +34,11 @@ export function PriceAlertModal({
   onReleasePress,
 }: PriceAlertModalProps) {
   const isEditing = alertPrice !== null;
+  const initialPrice = (alertPrice ?? currentPrice).toLocaleString('ko-KR');
+  const filledPriceRef = useRef<string | null>(null);
   const {
     control,
+    getValues,
     handleSubmit,
     reset,
     setError,
@@ -48,9 +51,18 @@ export function PriceAlertModal({
   });
 
   // 열릴 때마다 설정 가격(없으면 현재가)을 초기값으로 채우고, 취소한 입력값은 남기지 않습니다.
+  // 열려 있는 동안 시세가 바뀌면 새 값으로 채우되, 직접 입력한 값이 있으면 그대로 둡니다.
   useEffect(() => {
-    if (isVisible) reset({ price: (alertPrice ?? currentPrice).toLocaleString('ko-KR') });
-  }, [isVisible, alertPrice, currentPrice, reset]);
+    if (!isVisible) {
+      filledPriceRef.current = null;
+      return;
+    }
+    const hasTyped =
+      filledPriceRef.current !== null && getValues('price') !== filledPriceRef.current;
+    if (hasTyped) return;
+    filledPriceRef.current = initialPrice;
+    reset({ price: initialPrice });
+  }, [isVisible, initialPrice, getValues, reset]);
 
   const handleConfirm = () => {
     if (isSubmitting) return;
