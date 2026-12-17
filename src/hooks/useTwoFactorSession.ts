@@ -20,11 +20,11 @@ import { getVerificationTime } from '@/hooks/useVerificationTimer';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { tokenStorage } from '@/utils/tokenStorage';
 
-export function useTwoFactorSession() {
+export function useTwoFactorSession(listingApplicationId?: number) {
   const status = useTwoFactorQuery();
   const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
-  const send = useSendTwoFactorSessionMutation();
-  const confirm = useConfirmTwoFactorSessionMutation();
+  const send = useSendTwoFactorSessionMutation(listingApplicationId);
+  const confirm = useConfirmTwoFactorSessionMutation(listingApplicationId);
   const [, setNow] = useState(Date.now);
   const [hasFailedAttempt, setHasFailedAttempt] = useState(false);
   const [failure, setFailure] = useState<'mismatch' | 'expired' | 'locked' | null>(null);

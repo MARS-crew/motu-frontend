@@ -13,6 +13,7 @@ import { useTwoFactorSession } from '@/hooks/useTwoFactorSession';
 import {
   getTwoFactorReturnRoute,
   parseTwoFactorIntent,
+  getTwoFactorListingApplicationId,
   getTwoFactorReason,
 } from '@/utils/twoFactorSession';
 import { tokenStorage } from '@/utils/tokenStorage';
@@ -32,7 +33,9 @@ function LoginSessionContent({ rawIntent }: { rawIntent?: string }) {
   return <TwoFactorSessionContent session={session} rawIntent={rawIntent} />;
 }
 function AccountSessionContent({ rawIntent }: { rawIntent?: string }) {
-  const session = useTwoFactorSession();
+  const session = useTwoFactorSession(
+    getTwoFactorListingApplicationId(parseTwoFactorIntent(rawIntent)),
+  );
   if (!session.isAuthenticated) return <Redirect href="/login" />;
   if (session.status.isSuccess && session.status.data.status !== 'ENABLED')
     return <Redirect href={{ pathname: '/two-factor-required', params: { intent: rawIntent } }} />;

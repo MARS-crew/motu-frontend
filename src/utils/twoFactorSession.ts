@@ -48,6 +48,12 @@ export function getTwoFactorReturnRoute(intent: TwoFactorIntent | null, resumeAc
     },
   };
 }
+// 최종 제출에서 요구된 인증이면 대상 신청서 ID를 돌려줍니다.
+export function getTwoFactorListingApplicationId(intent: TwoFactorIntent | null) {
+  if (intent?.kind !== 'listing' || !intent.resumeSubmission) return undefined;
+  const id = Number(intent.draftId);
+  return Number.isSafeInteger(id) && id > 0 ? id : undefined;
+}
 export function hasCurrentTwoFactorSession(verifiedUntil: string | null, now = Date.now()) {
   return verifiedUntil !== null && Date.parse(verifiedUntil) > now;
 }
