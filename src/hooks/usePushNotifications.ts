@@ -49,6 +49,8 @@ export function usePushNotifications() {
     // 수신만으로는 읽음 처리하지 않고 목록·미확인 수만 새로 불러옵니다.
     const receivedSubscription = Notifications.addNotificationReceivedListener(() => {
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      // 목표가 알림은 울리면 꺼지므로, 상품 상세의 알림 상태도 새로 불러옵니다.
+      void queryClient.invalidateQueries({ queryKey: ['price-alerts'] });
     });
 
     // 같은 알림이 두 번 와도 한 번만 처리합니다.
@@ -60,6 +62,7 @@ export function usePushNotifications() {
       const { notificationId, stockId } = parsed.data;
       if (handledIdsRef.current.has(notificationId)) return;
       handledIdsRef.current.add(notificationId);
+      void queryClient.invalidateQueries({ queryKey: ['price-alerts'] });
 
       void patchNotificationRead(notificationId)
         .catch(() => undefined)
