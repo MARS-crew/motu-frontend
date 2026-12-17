@@ -13,6 +13,7 @@ export function useCancelOrderMutation() {
       await Promise.allSettled([
         queryClient.invalidateQueries({ queryKey: TRADE_HISTORIES_QUERY_KEY }),
         queryClient.invalidateQueries({ queryKey: ['accounts', 'me'] }),
+        queryClient.invalidateQueries({ queryKey: ['orders'] }),
       ]);
     },
   });
