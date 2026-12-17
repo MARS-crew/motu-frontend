@@ -251,6 +251,10 @@ export default function ProductDetailScreen() {
     );
   }
 
+  // 상품 정보는 들어올 때 한 번만 받으므로, 주기적으로 갱신되는 시세가 있으면 그 값을 화면 전체에서 함께 씁니다.
+  const currentPrice = tradeSummary?.currentPrice ?? product.price;
+  const changeRate = tradeSummary?.changeRate ?? product.changeRate;
+
   // 차트 영역은 봉이 없을 때도 같은 높이를 유지합니다.
   const renderChart = () => {
     const candles = candlesQuery.data ?? [];
@@ -271,13 +275,7 @@ export default function ProductDetailScreen() {
       );
     }
 
-    return (
-      <PriceChart
-        candles={candles}
-        currentPrice={tradeSummary?.currentPrice ?? product.price}
-        period={period}
-      />
-    );
+    return <PriceChart candles={candles} currentPrice={currentPrice} period={period} />;
   };
 
   return (
@@ -297,7 +295,7 @@ export default function ProductDetailScreen() {
         onScroll={handleScroll}
         scrollEventThrottle={16}
       >
-        <ProductSummary product={product} />
+        <ProductSummary product={product} currentPrice={currentPrice} />
         {product.statusNotice && (
           <View className="px-6 pt-4">
             <TradeStatusNotice tradeStatus={product.tradeStatus} notice={product.statusNotice} />
@@ -372,8 +370,8 @@ export default function ProductDetailScreen() {
           side={orderSide}
           stockId={stockId}
           productName={product.name}
-          currentPrice={tradeSummary?.currentPrice ?? product.price}
-          changeRate={tradeSummary?.changeRate ?? product.changeRate}
+          currentPrice={currentPrice}
+          changeRate={changeRate}
           availability={orderAvailability}
           onClose={() => setOrderSide(null)}
           onHistoryPress={handleOrderHistoryPress}
@@ -387,8 +385,8 @@ export default function ProductDetailScreen() {
 
       <PriceAlertModal
         isVisible={alertModal === 'form'}
-        currentPrice={tradeSummary?.currentPrice ?? product.price}
-        changeRate={tradeSummary?.changeRate ?? product.changeRate}
+        currentPrice={currentPrice}
+        changeRate={changeRate}
         alertPrice={alertPrice}
         isTriggered={priceAlert !== null && !priceAlert.isActive}
         onClose={handleAlertModalClose}

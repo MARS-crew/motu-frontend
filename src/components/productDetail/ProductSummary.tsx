@@ -10,9 +10,11 @@ cssInterop(Image, { className: 'style' });
 
 type ProductSummaryProps = {
   product: ProductDetail;
+  // 차트·주문 창과 같은 실시간 현재가입니다.
+  currentPrice: number;
 };
 
-export function ProductSummary({ product }: ProductSummaryProps) {
+export function ProductSummary({ product, currentPrice }: ProductSummaryProps) {
   const tradeStatus = TRADE_STATUS_STYLES[product.tradeStatus];
 
   return (
@@ -56,7 +58,7 @@ export function ProductSummary({ product }: ProductSummaryProps) {
         {product.description}
       </Text>
       <Text className="pt-1.5 font-pretendard-bold text-2xl leading-8 text-motu-black">
-        {formatPoint(product.price)}
+        {formatPoint(currentPrice)}
       </Text>
       <Text
         className={`pt-1.5 font-pretendard-bold text-[13px] leading-[18px] ${tradeStatus.textClassName}`}
