@@ -1,9 +1,15 @@
 import { Image } from 'expo-image';
 import { cssInterop } from 'nativewind';
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 cssInterop(Image, { className: 'style' });
+
+// 메뉴가 들어갈 공간을 잴 때 쓰는 값입니다. 마켓·포트폴리오 탭에서만 쓰여 하단 탭바 높이를 함께 뺍니다.
+const OPTION_HEIGHT = 32;
+const MENU_MARGIN = 24;
+const TAB_BAR_HEIGHT = 60;
 
 type MarketSortDropdownProps<T extends string> = {
   options: { label: string; value: T }[];
@@ -20,10 +26,28 @@ export function MarketSortDropdown<T extends string>({
   onValueChange,
   align = 'left',
 }: MarketSortDropdownProps<T>) {
+  const { height: windowHeight } = useWindowDimensions();
+  const { bottom } = useSafeAreaInsets();
+  const buttonRef = useRef<View>(null);
   const [isOpen, setIsOpen] = useState(false);
+  const [isMenuAbove, setIsMenuAbove] = useState(false);
   const selectedOption = options.find((option) => option.value === value);
 
   if (!selectedOption) return null;
+
+  // 아래 공간이 부족하면 하단 탭바에 가려지므로 메뉴를 버튼 위로 펼칩니다.
+  const handleToggle = () => {
+    if (isOpen) {
+      setIsOpen(false);
+      return;
+    }
+    buttonRef.current?.measureInWindow((_x, y, _width, height) => {
+      const spaceBelow = windowHeight - bottom - TAB_BAR_HEIGHT - (y + height);
+      const menuHeight = options.length * OPTION_HEIGHT + MENU_MARGIN;
+      setIsMenuAbove(spaceBelow < menuHeight && y > spaceBelow);
+      setIsOpen(true);
+    });
+  };
 
   const handleSelect = (optionValue: T) => {
     onValueChange(optionValue);
@@ -33,10 +57,11 @@ export function MarketSortDropdown<T extends string>({
   return (
     <View className={`relative z-10 ${align === 'right' ? 'items-end' : 'items-start'}`}>
       <Pressable
+        ref={buttonRef}
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen }}
         accessibilityLabel={`정렬 기준, ${selectedOption.label}`}
-        onPress={() => setIsOpen((previousIsOpen) => !previousIsOpen)}
+        onPress={handleToggle}
         hitSlop={8}
         className="flex-row items-center gap-1"
       >
@@ -52,7 +77,7 @@ export function MarketSortDropdown<T extends string>({
 
       {isOpen && (
         <View
-          className={`absolute top-8 w-36 ${align === 'right' ? 'right-0' : 'left-0'} overflow-hidden rounded-xl border border-motu-grey-lighter bg-white py-[5px]`}
+          className={`absolute w-36 ${isMenuAbove ? 'bottom-8' : 'top-8'} ${align === 'right' ? 'right-0' : 'left-0'} overflow-hidden rounded-xl border border-motu-grey-lighter bg-white py-[5px]`}
         >
           {options.map((option) => {
             const isSelected = option.value === value;
